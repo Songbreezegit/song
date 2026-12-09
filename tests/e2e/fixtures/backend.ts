@@ -1,4 +1,8 @@
 import type { Page } from '@playwright/test';
+import {
+  evaluateArticleLanguageCompleteness,
+  evaluateProjectLanguageCompleteness,
+} from '../../../src/lib/contentI18n';
 
 type Row = Record<string, any>;
 const now = '2026-09-16T00:00:00Z';
@@ -108,13 +112,47 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
       if (request.headers().accept?.includes('vnd.pgrst.object')) return respond(rows[0] || null);
       return respond(rows);
     }
+    const methodTs = new Date().toISOString();
+    const syncMultilingualMeta = (row: Row) => {
+      if (key === 'site_settings') return row;
+      const translation_meta = Object.fromEntries((['zh', 'en', 'ja'] as const).map(lang => {
+        const res = key === 'projects'
+          ? evaluateProjectLanguageCompleteness(row as never, lang)
+          : evaluateArticleLanguageCompleteness(row as never, lang);
+        return [lang, {
+          status: res.status,
+          updated_at: res.status === 'missing' ? null : methodTs,
+          verified_at: res.status === 'complete' ? methodTs : null,
+        }];
+      }));
+      return {
+        ...row,
+        translations: row.translations ?? {},
+        translation_meta,
+        translations_updated_at: methodTs,
+      };
+    };
     const body = request.postDataJSON();
+    if (method !== 'GET' && (role !== 'admin' || backend.aal !== 'aal2')) {
+      return respond({ code: '42501', message: 'new row violates row-level security policy' }, 403);
+    }
     if (method === 'DELETE') { state[key] = state[key].filter(r => !matches(r)); return respond([]); }
     if (method === 'PATCH') {
-      const row = state[key].find(matches); Object.assign(row!, body); return respond(row);
+      const row = state[key].find(matches);
+      if (!row) return respond({ message: 'Not found' }, 404);
+      const next = { ...row, ...body };
+      if (key !== 'site_settings' && next.slug && state[key].some(r => r.id !== row.id && r.slug === next.slug)) {
+        return respond({ code: '23505', message: `duplicate key value violates unique constraint "${key}_slug_key"` }, 409);
+      }
+      Object.assign(row, syncMultilingualMeta({ ...next, updated_at: methodTs }));
+      return respond(row);
     }
     const record = Array.isArray(body) ? body[0] : body;
-    const row = { id: `created-${state[key].length}`, created_at: now, updated_at: now, ...record };
+    if (key !== 'site_settings' && record?.slug && state[key].some(r => r.slug === record.slug)) {
+      return respond({ code: '23505', message: `duplicate key value violates unique constraint "${key}_slug_key"` }, 409);
+    }
+    const baseRow = { id: `created-${state[key].length}`, created_at: now, updated_at: now, ...record };
+    const row = syncMultilingualMeta(baseRow);
     if (key === 'site_settings') state[key] = [row]; else state[key].push(row);
     return respond(row);
   });

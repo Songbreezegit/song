@@ -1,6 +1,43 @@
 import type { Article, Project } from '../data/portfolioData';
+import type { LocalizedProjectFields } from '../data/projectTranslations';
 
 export type ContentStatus = 'draft' | 'published' | 'archived';
+export type TranslationLanguage = 'en' | 'ja';
+export type ContentLanguage = 'zh' | TranslationLanguage;
+export type TranslationCompletenessStatus = 'missing' | 'incomplete' | 'complete';
+
+export interface LanguageCompletenessMeta {
+  status: TranslationCompletenessStatus;
+  updated_at: string | null;
+  verified_at?: string | null;
+}
+
+export type TranslationMetaMap = Partial<Record<ContentLanguage, LanguageCompletenessMeta>>;
+
+export interface ProjectTranslationFields {
+  title?: string;
+  subtitle?: string;
+  tagline?: string;
+  category_label?: string;
+  description?: string;
+  overview?: string;
+  features?: string[];
+  development_notes?: string;
+  challenges_solutions?: { challenge: string; solution: string }[];
+}
+
+export type ProjectTranslations = Partial<Record<TranslationLanguage, ProjectTranslationFields>>;
+
+export interface ArticleTranslationFields {
+  title?: string;
+  subtitle?: string;
+  excerpt?: string;
+  category?: string;
+  tags?: string[];
+  content?: Article['content'];
+}
+
+export type ArticleTranslations = Partial<Record<TranslationLanguage, ArticleTranslationFields>>;
 
 export interface ProjectRecord {
   id: string;
@@ -22,6 +59,9 @@ export interface ProjectRecord {
   features: string[];
   development_notes: string;
   challenges_solutions: { challenge: string; solution: string }[];
+  translations?: ProjectTranslations;
+  translation_meta?: TranslationMetaMap;
+  translations_updated_at?: string | null;
   status: ContentStatus;
   sort_order: number;
   published_at?: string | null;
@@ -42,6 +82,9 @@ export interface ArticleRecord {
   read_time: string;
   excerpt: string;
   content: Article['content'];
+  translations?: ArticleTranslations;
+  translation_meta?: TranslationMetaMap;
+  translations_updated_at?: string | null;
   status: ContentStatus;
   sort_order: number;
   published_at?: string | null;
@@ -83,7 +126,82 @@ export interface SiteSettingsRecord {
   updated_at: string;
 }
 
+function asString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function asStringArray(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((item): item is string => typeof item === 'string');
+}
+
+function mapProjectTranslationFields(raw: unknown): LocalizedProjectFields | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const mapped: LocalizedProjectFields = {};
+  const title = asString(src.title);
+  if (title !== undefined) mapped.title = title;
+  const subtitle = asString(src.subtitle);
+  if (subtitle !== undefined) mapped.subtitle = subtitle;
+  const tagline = asString(src.tagline);
+  if (tagline !== undefined) mapped.tagline = tagline;
+  const categoryLabel = asString(src.category_label);
+  if (categoryLabel !== undefined) mapped.categoryLabel = categoryLabel;
+  const description = asString(src.description);
+  if (description !== undefined) mapped.description = description;
+  const overview = asString(src.overview);
+  if (overview !== undefined) mapped.overview = overview;
+  const features = asStringArray(src.features);
+  if (features !== undefined) mapped.features = features;
+  const developmentNotes = asString(src.development_notes);
+  if (developmentNotes !== undefined) mapped.developmentNotes = developmentNotes;
+  if (Array.isArray(src.challenges_solutions)) {
+    mapped.challengesSolutions = src.challenges_solutions
+      .filter((item): item is { challenge: string; solution: string } =>
+        Boolean(item && typeof item === 'object' && typeof (item as Record<string, unknown>).challenge === 'string' && typeof (item as Record<string, unknown>).solution === 'string'))
+      .map(item => ({ challenge: item.challenge, solution: item.solution }));
+  }
+  return Object.keys(mapped).length > 0 ? mapped : undefined;
+}
+
+function mapArticleContent(raw: unknown): Article['content'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const lead = typeof src.lead === 'string' ? src.lead : '';
+  const sections = Array.isArray(src.sections)
+    ? src.sections.filter((sec): sec is Article['content']['sections'][number] => Boolean(sec && typeof sec === 'object' && !Array.isArray(sec)))
+    : [];
+  return { lead, sections };
+}
+
+function mapArticleTranslationFields(raw: unknown): Partial<Article> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const mapped: Partial<Article> = {};
+  const title = asString(src.title);
+  if (title !== undefined) mapped.title = title;
+  const subtitle = asString(src.subtitle);
+  if (subtitle !== undefined) mapped.subtitle = subtitle;
+  const excerpt = asString(src.excerpt);
+  if (excerpt !== undefined) mapped.excerpt = excerpt;
+  const category = asString(src.category);
+  if (category !== undefined) mapped.category = category;
+  const tags = asStringArray(src.tags);
+  if (tags !== undefined) mapped.tags = tags;
+  const content = mapArticleContent(src.content);
+  if (content !== undefined) mapped.content = content;
+  return Object.keys(mapped).length > 0 ? mapped : undefined;
+}
+
 export function projectRecordToUiModel(record: ProjectRecord): Project {
+  const translations: Partial<Record<'zh' | 'en' | 'ja', LocalizedProjectFields>> = {};
+  if (record.translations && typeof record.translations === 'object' && !Array.isArray(record.translations)) {
+    const en = mapProjectTranslationFields(record.translations.en);
+    if (en) translations.en = en;
+    const ja = mapProjectTranslationFields(record.translations.ja);
+    if (ja) translations.ja = ja;
+  }
+
   return {
     id: record.id,
     slug: record.slug,
@@ -108,10 +226,19 @@ export function projectRecordToUiModel(record: ProjectRecord): Project {
     features: record.features || [],
     developmentNotes: record.development_notes,
     challengesSolutions: record.challenges_solutions || [],
+    ...(Object.keys(translations).length > 0 ? { translations } : {}),
   };
 }
 
 export function articleRecordToUiModel(record: ArticleRecord): Article {
+  const translations: Partial<Record<'zh' | 'en' | 'ja', Partial<Article>>> = {};
+  if (record.translations && typeof record.translations === 'object' && !Array.isArray(record.translations)) {
+    const en = mapArticleTranslationFields(record.translations.en);
+    if (en) translations.en = en;
+    const ja = mapArticleTranslationFields(record.translations.ja);
+    if (ja) translations.ja = ja;
+  }
+
   return {
     id: record.id,
     slug: record.slug,
@@ -125,5 +252,6 @@ export function articleRecordToUiModel(record: ArticleRecord): Article {
     readTime: record.read_time,
     excerpt: record.excerpt,
     content: record.content || { lead: '', sections: [] },
+    ...(Object.keys(translations).length > 0 ? { translations } : {}),
   };
 }

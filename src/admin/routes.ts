@@ -24,6 +24,7 @@ export const adminRoutes: AdminRoute[] = [
   { path: 'articles', title: '文章管理', component: lazy(() => import('./pages/AdminArticles').then(m => ({ default: m.AdminArticles }))), navigation: { label: '文章管理', icon: FileText } },
   { path: 'articles/new', title: '新建文章', component: ArticleEditor },
   { path: 'articles/:id', title: '编辑文章', component: ArticleEditor },
+  { path: 'import', title: '导入内容包', component: lazy(() => import('./pages/AdminContentImport').then(m => ({ default: m.AdminContentImport }))) },
   { path: 'distribution', title: '内容分发', component: lazy(() => import('./pages/AdminDistribution').then(m => ({ default: m.AdminDistribution }))), navigation: { label: '内容分发', icon: Share2 } },
   { path: 'distribution/posts', title: '分发内容库', component: lazy(() => import('./pages/AdminDistributionPosts').then(m => ({ default: m.AdminDistributionPosts }))) },
   { path: 'distribution/posts/new', title: '新建分发内容', component: lazy(() => import('./pages/AdminDistributionPostEditor').then(m => ({ default: m.AdminDistributionPostEditor }))) },

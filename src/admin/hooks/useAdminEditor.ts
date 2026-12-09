@@ -26,6 +26,7 @@ export function useAdminEditor<Record extends { id: string }, Draft>(id: string 
   const returnTo = getEditorReturnPath(config.listPath, location.state);
   const isNew = !id || id === 'new';
   const [baseline, setBaseline] = useState<string | null>(null);
+  const [savedRecord, setSavedRecord] = useState<Record | null>(null);
   const loadGeneration = useRef(0);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const load = useCallback(async () => {
@@ -33,7 +34,10 @@ export function useAdminEditor<Record extends { id: string }, Draft>(id: string 
     const record = isNew ? null : await config.load(id);
     if (!isNew && !record && config.missingMessage) throw new Error(config.missingMessage);
     const draft = record ? config.toDraft(record) : config.createDraft();
-    if (request === loadGeneration.current) setBaseline(JSON.stringify(draft));
+    if (request === loadGeneration.current) {
+      setBaseline(JSON.stringify(draft));
+      setSavedRecord(record);
+    }
     return draft;
   }, [id, isNew, config]);
   const query = useAdminQuery(load, config.createDraft, config.loadError);
@@ -69,6 +73,7 @@ export function useAdminEditor<Record extends { id: string }, Draft>(id: string 
       onSuccess: record => {
         const savedDraft = config.toDraft(record);
         setBaseline(JSON.stringify(savedDraft));
+        setSavedRecord(record);
         ++loadGeneration.current;
         setLastSavedAt(Date.now());
         if (isNew) navigate(`${config.listPath}/${record.id}`, { replace: true, state: { returnTo } });
@@ -77,7 +82,7 @@ export function useAdminEditor<Record extends { id: string }, Draft>(id: string 
     });
   };
 
-  return { draft: query.data, setField, isNew, loading: query.loading, loadFailed: Boolean(query.error),
+  return { draft: query.data, savedRecord, setField, isNew, loading: query.loading, loadFailed: Boolean(query.error),
     loadError: query.error, reload: query.reload, saving: action.pendingKey === 'save',
     feedback: action.feedback, run: action.run, pendingKey: action.pendingKey, save, isDirty, lastSavedAt, returnTo };
 }

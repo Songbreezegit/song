@@ -7,6 +7,11 @@ import {
   articleRecordToUiModel,
 } from '../types/database';
 
+function stripServerManagedFields<T extends Partial<ArticleRecord>>(input: T): Omit<T, 'translation_meta' | 'translations_updated_at'> {
+  const { translation_meta: _meta, translations_updated_at: _ts, ...rest } = input;
+  return rest;
+}
+
 export async function fetchPublishedArticles(): Promise<Article[]> {
   if (!isSupabaseConfigured) {
     return ARTICLES;
@@ -50,6 +55,19 @@ export async function getArticleById(id: string): Promise<ArticleRecord | null> 
   return data as ArticleRecord | null;
 }
 
+export async function getArticleBySlug(slug: string): Promise<ArticleRecord | null> {
+  if (!isSupabaseConfigured) return null;
+
+  const { data, error } = await supabase
+    .from('articles')
+    .select('*')
+    .eq('slug', slug.trim())
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as ArticleRecord | null;
+}
+
 export async function checkArticleSlugAvailable(slug: string, excludeId?: string): Promise<boolean> {
   if (!isSupabaseConfigured) return true;
 
@@ -70,18 +88,19 @@ export async function createArticle(
     throw new Error('Supabase 未配置，无法创建文章。请在 .env.local 中配置环境变量。');
   }
 
-  validateArticleInput(articleData, true);
-  const isSlugAvailable = await checkArticleSlugAvailable(articleData.slug);
+  const cleaned = stripServerManagedFields(articleData);
+  validateArticleInput(cleaned, true);
+  const isSlugAvailable = await checkArticleSlugAvailable(cleaned.slug);
   if (!isSlugAvailable) {
-    throw new Error(`Slug "${articleData.slug}" 已存在，请更换！`);
+    throw new Error(`Slug "${cleaned.slug}" 已存在，请更换！`);
   }
 
   const { data, error } = await supabase
     .from('articles')
     .insert([
       {
-        ...articleData,
-        published_at: articleData.status === 'published' ? new Date().toISOString() : null,
+        ...cleaned,
+        published_at: cleaned.status === 'published' ? new Date().toISOString() : null,
       },
     ])
     .select()
@@ -100,20 +119,21 @@ export async function updateArticle(
     throw new Error('Supabase 未配置，无法更新文章。');
   }
 
-  validateArticleInput(articleData);
-  if (articleData.slug) {
-    const isSlugAvailable = await checkArticleSlugAvailable(articleData.slug, id);
+  const cleaned = stripServerManagedFields(articleData);
+  validateArticleInput(cleaned);
+  if (cleaned.slug) {
+    const isSlugAvailable = await checkArticleSlugAvailable(cleaned.slug, id);
     if (!isSlugAvailable) {
-      throw new Error(`Slug "${articleData.slug}" 已存在，请更换！`);
+      throw new Error(`Slug "${cleaned.slug}" 已存在，请更换！`);
     }
   }
 
   const payload: Partial<ArticleRecord> = {
-    ...articleData,
+    ...cleaned,
     updated_at: new Date().toISOString(),
   };
 
-  if (articleData.status === 'published' && !articleData.published_at) {
+  if (cleaned.status === 'published' && !cleaned.published_at) {
     payload.published_at = new Date().toISOString();
   }
 

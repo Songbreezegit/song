@@ -30,12 +30,13 @@ export function NotesSection({
   const dataList = loading || error ? [] : resolvedArticles;
   const rawCategories = [...new Set(dataList.map((a) => a.category))];
   const categories = [allLabel, ...rawCategories];
+  const activeFilter = filter === 'ALL' || filter === allLabel || rawCategories.includes(filter) ? filter : 'ALL';
 
   const featuredArticle = dataList[0];
   const stackArticles = dataList.slice(1, 4);
   const archive = dataList
     .slice(4)
-    .filter((a) => filter === 'ALL' || filter === allLabel || a.category === filter);
+    .filter((a) => activeFilter === 'ALL' || activeFilter === allLabel || a.category === activeFilter);
 
   return (
     <section id="notes" className="section notes-section">
@@ -107,7 +108,7 @@ export function NotesSection({
           <div className="note-filters" aria-label={t('notes.filterAria')}>
             {categories.map((c) => {
               const isAll = c === allLabel;
-              const isSelected = isAll ? filter === 'ALL' || filter === allLabel : filter === c;
+              const isSelected = isAll ? activeFilter === 'ALL' || activeFilter === allLabel : activeFilter === c;
               return (
                 <button
                   key={c}

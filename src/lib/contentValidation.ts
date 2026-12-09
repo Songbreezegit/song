@@ -1,4 +1,5 @@
 import { safeExternalUrl, safeImageUrl, safeMailto } from './safeUrl';
+import type { ContentLanguage } from '../types/database';
 
 type Rule = (value: unknown, label: string) => void;
 type Shape = Record<string, Rule>;
@@ -35,18 +36,57 @@ const boolean: Rule = (value, label) => { if (typeof value !== 'boolean') fail(l
 const timestamp: Rule = (value, label) => { if (value !== null && (typeof value !== 'string' || !Number.isFinite(Date.parse(value)))) fail(label, '日期无效。'); };
 const common: Shape = { title: text(200, true), slug: text(200, true), subtitle: text(500), year: text(20),
   status: oneOf(['draft', 'published', 'archived']), sort_order: order, published_at: timestamp };
+
+const challengeSolutionShape: Shape = { challenge: text(5000), solution: text(10000) };
+
+const projectTranslationShape: Shape = {
+  title: text(200),
+  subtitle: text(500),
+  tagline: text(500),
+  category_label: text(100),
+  description: text(10000),
+  overview: text(50000),
+  development_notes: text(50000),
+  features: list(text(5000)),
+  challenges_solutions: list(object(challengeSolutionShape)),
+};
+
+const section = object({ heading: text(500), body: list(text(50000)), quote: text(50000),
+  code: object({ language: text(100), filename: text(300), snippet: text(100000) }, ['language', 'snippet']),
+  table: object({ headers: list(text(500), 50), rows: list(list(text(10000), 50), 200) }),
+  callout: object({ type: oneOf(['note', 'tip', 'warning']), text: text(50000) }) }, ['body']);
+
+const articleContentShape: Shape = { lead: text(50000), sections: list(section, 200) };
+
+const articleTranslationShape: Shape = {
+  title: text(200),
+  subtitle: text(500),
+  excerpt: text(5000),
+  category: text(100),
+  tags: list(text(100)),
+  content: object(articleContentShape, []),
+};
+
 const project: Shape = { ...common, category: oneOf(['android', 'web', 'ai', 'tools', 'systems', 'opensource', 'notes']),
   category_label: text(100), featured: boolean, tagline: text(500), description: text(10000), overview: text(50000),
   development_notes: text(50000), tech_stack: list(text(100)), features: list(text(5000)),
   github_url: url(), live_url: url(), cover_image: url(true),
   image_theme: object({ bgColor: text(100), accentColor: text(100), type: oneOf(['mobile', 'browser', 'terminal', 'grid', 'ai', 'photo']) }),
-  challenges_solutions: list(object({ challenge: text(5000), solution: text(10000) })) };
-const section = object({ heading: text(500), body: list(text(50000)), quote: text(50000),
-  code: object({ language: text(100), filename: text(300), snippet: text(100000) }, ['language', 'snippet']),
-  table: object({ headers: list(text(500), 50), rows: list(list(text(10000), 50), 200) }),
-  callout: object({ type: oneOf(['note', 'tip', 'warning']), text: text(50000) }) }, ['body']);
+  challenges_solutions: list(object(challengeSolutionShape)),
+  translations: object({
+    en: object(projectTranslationShape, []),
+    ja: object(projectTranslationShape, []),
+  }, []),
+};
+
 const article: Shape = { ...common, category: text(100), category_slug: oneOf(['tutorial', 'ai', 'tools', 'development', 'notes']),
-  date: text(40), tags: list(text(100)), read_time: text(40), excerpt: text(5000), content: object({ lead: text(50000), sections: list(section, 200) }) };
+  date: text(40), tags: list(text(100)), read_time: text(40), excerpt: text(5000), content: object(articleContentShape),
+  translations: object({
+    en: object(articleTranslationShape, []),
+    ja: object(articleTranslationShape, []),
+  }, []),
+};
+
 const email: Rule = (value, label) => { text(254)(value, label); if (value && !safeMailto(value)) fail(label, '邮箱格式无效。'); };
 const site: Shape = { site_intro: text(10000), based_in: text(500),
   currently: object({ text: text(5000), building: text(5000), learning: text(5000), exploring: text(5000), date: text(100) }),
@@ -63,6 +103,42 @@ function validate(input: unknown, shape: Shape, label: string, required: string[
   if (!json! || new TextEncoder().encode(json!).byteLength > 1024 * 1024) fail(label, '不能超过 1 MiB。');
   object(shape, required)(input, label);
 }
+
+const langNames: Record<ContentLanguage, string> = { zh: '中文', en: 'English', ja: '日本語' };
+
+export function validateProjectLanguageFields(lang: ContentLanguage, input: unknown): void {
+  if (lang === 'zh') {
+    validate(input, {
+      title: text(200, true),
+      subtitle: text(500),
+      tagline: text(500),
+      category_label: text(100),
+      description: text(10000),
+      overview: text(50000),
+      development_notes: text(50000),
+      features: list(text(5000)),
+      challenges_solutions: list(object(challengeSolutionShape)),
+    }, `项目[${langNames.zh}]`, ['title']);
+    return;
+  }
+  validate(input, projectTranslationShape, `项目[${langNames[lang]}]`);
+}
+
+export function validateArticleLanguageFields(lang: ContentLanguage, input: unknown): void {
+  if (lang === 'zh') {
+    validate(input, {
+      title: text(200, true),
+      subtitle: text(500),
+      category: text(100),
+      tags: list(text(100)),
+      excerpt: text(5000),
+      content: object(articleContentShape),
+    }, `文章[${langNames.zh}]`, ['title']);
+    return;
+  }
+  validate(input, articleTranslationShape, `文章[${langNames[lang]}]`);
+}
+
 export const validateProjectInput = (input: unknown, creating = false) => validate(input, project, '项目', creating ? ['title', 'slug'] : []);
 export const validateArticleInput = (input: unknown, creating = false) => validate(input, article, '文章', creating ? ['title', 'slug'] : []);
 export const validateSiteSettingsInput = (input: unknown) => validate(input, site, '站点设置');
