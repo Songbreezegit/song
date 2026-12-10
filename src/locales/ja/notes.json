@@ -15,5 +15,8 @@
   "readAria": "読む：{title}",
   "readNote": "Read the note",
   "allCategory": "すべて",
-  "fallbackNotice": "この記事は現在、中国語版のみ提供されています。"
+  "fallbackNotice": "この記事は現在、中国語版のみ提供されています。",
+  "fallbackBodyChineseNotice": "この記事の本文は現在、中国語で表示されています。",
+  "fallbackBodyEnglishNotice": "この記事の日本語訳はまだないため、本文は英語版で表示されています。",
+  "fallbackPartialBodyNotice": "この記事の本文の一部は翻訳が未完成のため、他言語の内容を表示しています。"
 }

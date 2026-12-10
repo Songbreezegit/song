@@ -690,8 +690,13 @@ html:has(.admin-theme-root, .admin-body) { scroll-behavior: auto; scroll-padding
 .admin-import-link-item p { margin: 0 0 6px; overflow-wrap: anywhere; }
 .admin-import-link-item small { font-size: 11px; color: var(--admin-text-secondary); }
 .admin-import-cover-thumb { max-width: 320px; width: 100%; height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid var(--admin-border); }
-.admin-import-diff-table { min-width: 640px; }
-.admin-diff-cell { max-width: 280px; overflow-wrap: anywhere; font-size: 12px; }
+.admin-import-diff-table { min-width: 680px; }
+.admin-diff-cell { max-width: 300px; overflow-wrap: anywhere; font-size: 12px; white-space: pre-wrap; line-height: 1.55; }
+.admin-diff-op { display: inline-flex; align-items: center; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.admin-diff-op.is-add { background: var(--admin-success-soft); color: var(--admin-success); }
+.admin-diff-op.is-update { background: var(--admin-primary-soft); color: var(--admin-primary-soft-ink); }
+.admin-diff-op.is-clear, .admin-diff-op.is-remove { background: var(--admin-danger-soft); color: var(--admin-danger); }
+.admin-diff-op.is-unchanged { background: var(--admin-surface-subtle); color: var(--admin-text-muted); }
 .admin-import-diff-table tr[data-changed='true'] td { background: color-mix(in srgb, var(--admin-primary-soft) 45%, transparent); }
 .admin-import-preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
 

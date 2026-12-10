@@ -139,7 +139,10 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
     if (method === 'DELETE') { state[key] = state[key].filter(r => !matches(r)); return respond([]); }
     if (method === 'PATCH') {
       const row = state[key].find(matches);
-      if (!row) return respond({ message: 'Not found' }, 404);
+      if (!row) {
+        if (request.headers().accept?.includes('vnd.pgrst.object')) return respond(null);
+        return respond({ message: 'Not found' }, 404);
+      }
       const next = { ...row, ...body };
       if (key !== 'site_settings' && next.slug && state[key].some(r => r.id !== row.id && r.slug === next.slug)) {
         return respond({ code: '23505', message: `duplicate key value violates unique constraint "${key}_slug_key"` }, 409);

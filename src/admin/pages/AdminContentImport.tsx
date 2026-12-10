@@ -10,6 +10,7 @@ import {
   FileJson,
   Info,
   Link2,
+  RefreshCw,
   Save,
   Upload,
 } from 'lucide-react';
@@ -17,6 +18,8 @@ import {
   CONTENT_LANGUAGES,
   CONTENT_LANGUAGE_INFO,
   articleDraftToUiModel,
+  evaluateArticleLanguageCompleteness,
+  evaluateProjectLanguageCompleteness,
   projectDraftToUiModel,
   type ArticleDraftShape,
   type ProjectDraftShape,
@@ -24,15 +27,20 @@ import {
 import {
   SAMPLE_ARTICLE_PACKAGE_JSON,
   SAMPLE_PROJECT_PACKAGE_JSON,
+  checkProjectLinks,
   diffArticleWithExisting,
   diffProjectWithExisting,
-  mergeIncomingArticleTranslations,
-  mergeIncomingProjectTranslations,
+  mergeArticlePackageWithExisting,
+  mergeProjectPackageWithExisting,
   parseContentPackageJson,
+  type DiffOperation,
+  type ParsedArticlePackage,
   type ParsedContentPackage,
+  type ParsedProjectPackage,
 } from '../../lib/contentPackage';
 import { evaluateArticlePublishChecks, evaluateProjectPublishChecks } from '../../lib/contentPublishCheck';
 import { safeImageUrl } from '../../lib/safeUrl';
+import { translateKey } from '../../i18n/utils';
 import { createArticle, getArticleBySlug, updateArticle } from '../../services/articleService';
 import { createProject, getProjectBySlug, updateProject } from '../../services/projectService';
 import type { ArticleRecord, ContentLanguage, ContentStatus, ProjectRecord } from '../../types/database';
@@ -44,7 +52,7 @@ import { AdminPageHeader } from '../components/AdminPageHeader';
 import { ContentPreviewModal } from '../components/ContentPreviewModal';
 import { ContentStatusBadge } from '../components/ContentStatusBadge';
 import { I18nProvider } from '../../i18n/I18nProvider';
-import { resolveArticle, resolveProject } from '../../data/portfolioData';
+import { getArticleFallbackNoticeKey, resolveArticle, resolveProject, type ResolvedArticle } from '../../data/portfolioData';
 import { ProjectCard } from '../../components/ProjectCard';
 import { NoteCard } from '../../components/NoteCard';
 
@@ -55,7 +63,17 @@ type ExistingMatch =
 interface ImportAnalysis {
   parsed: ParsedContentPackage;
   existing: ExistingMatch;
+  snapshotUpdatedAt: string | null;
+  snapshotTranslationsUpdatedAt: string | null;
 }
+
+const OP_LABELS: Record<DiffOperation, string> = {
+  unchanged: '保留原值',
+  add: '新增',
+  update: '修改',
+  clear: '显式清空',
+  remove: '移除',
+};
 
 export function AdminContentImport() {
   const [searchParams] = useSearchParams();
@@ -68,24 +86,78 @@ export function AdminContentImport() {
   const [onlyChangedDiffs, setOnlyChangedDiffs] = useState(true);
   const [previewLang, setPreviewLang] = useState<ContentLanguage>('zh');
   const [modalPreviewOpen, setModalPreviewOpen] = useState(false);
+  const [concurrencyConflict, setConcurrencyConflict] = useState<{ expected: string; actual: string | null } | null>(null);
   const [savedDestination, setSavedDestination] = useState<{ kind: 'project' | 'article'; id: string; title: string; status: ContentStatus } | null>(null);
 
   const { run, pendingKey, feedback, setFeedback } = useAdminAction('内容包处理失败，请检查输入并重试。');
   const busy = Boolean(pendingKey);
 
-  const effectiveDraft = useMemo(() => {
+  const mergeResult = useMemo(() => {
     if (!analysis) return null;
     if (analysis.parsed.kind === 'project') {
       const existing = analysis.existing.kind === 'project' ? analysis.existing.record : null;
-      return existing
-        ? mergeIncomingProjectTranslations(existing, analysis.parsed.draft, preserveMissingLanguages)
-        : analysis.parsed.draft;
+      if (!existing) {
+        return {
+          draft: analysis.parsed.draft,
+          clearFields: analysis.parsed.patch.clearFields,
+          ignoredBlankFields: [] as string[],
+          preservedLanguages: [] as ContentLanguage[],
+        };
+      }
+      return mergeProjectPackageWithExisting(existing, analysis.parsed as ParsedProjectPackage, preserveMissingLanguages);
     }
+
     const existing = analysis.existing.kind === 'article' ? analysis.existing.record : null;
-    return existing
-      ? mergeIncomingArticleTranslations(existing, analysis.parsed.draft, preserveMissingLanguages)
-      : analysis.parsed.draft;
+    if (!existing) {
+      return {
+        draft: analysis.parsed.draft,
+        clearFields: analysis.parsed.patch.clearFields,
+        ignoredBlankFields: [] as string[],
+        preservedLanguages: [] as ContentLanguage[],
+      };
+    }
+    return mergeArticlePackageWithExisting(existing, analysis.parsed as ParsedArticlePackage, preserveMissingLanguages);
   }, [analysis, preserveMissingLanguages]);
+
+  const effectiveDraft = mergeResult?.draft || null;
+
+  const modeError = useMemo(() => {
+    if (!analysis) return null;
+    const existing = analysis.existing.record;
+    if (analysis.parsed.mode === 'create' && existing) {
+      return `内容包声明为新建 (create)，但数据库中已存在 Slug「${analysis.parsed.draft.slug}」，无法直接新建。如需增量更新，请删除 "mode" 或设为 "update"。`;
+    }
+    if (analysis.parsed.mode === 'update' && !existing) {
+      return `内容包声明为增量更新 (update)，但数据库中不存在 Slug「${analysis.parsed.draft.slug}」的记录。`;
+    }
+    if (!existing && analysis.parsed.requiresExistingRecord) {
+      return `数据库中尚未存在 Slug「${analysis.parsed.draft.slug}」，且本次内容包未提供完整的中文基础标题 "zh.title"，无法创建新记录。`;
+    }
+    return null;
+  }, [analysis]);
+
+  const effectiveCompleteness = useMemo(() => {
+    if (!analysis || !effectiveDraft) return null;
+    if (analysis.parsed.kind === 'project') {
+      const draft = effectiveDraft as ProjectDraftShape;
+      return {
+        zh: evaluateProjectLanguageCompleteness(draft, 'zh'),
+        en: evaluateProjectLanguageCompleteness(draft, 'en'),
+        ja: evaluateProjectLanguageCompleteness(draft, 'ja'),
+      };
+    }
+    const draft = effectiveDraft as ArticleDraftShape;
+    return {
+      zh: evaluateArticleLanguageCompleteness(draft, 'zh'),
+      en: evaluateArticleLanguageCompleteness(draft, 'en'),
+      ja: evaluateArticleLanguageCompleteness(draft, 'ja'),
+    };
+  }, [analysis, effectiveDraft]);
+
+  const effectiveLinkChecks = useMemo(() => {
+    if (!analysis || !effectiveDraft || analysis.parsed.kind !== 'project') return [];
+    return checkProjectLinks(effectiveDraft as ProjectDraftShape);
+  }, [analysis, effectiveDraft]);
 
   const diffs = useMemo(() => {
     if (!analysis || !effectiveDraft) return [];
@@ -97,6 +169,18 @@ export function AdminContentImport() {
     }
     return [];
   }, [analysis, effectiveDraft]);
+
+  const diffSummary = useMemo(() => {
+    const changed = diffs.filter(item => item.changed);
+    return {
+      total: diffs.length,
+      changedCount: changed.length,
+      preservedCount: diffs.length - changed.length,
+      addedCount: changed.filter(item => item.op === 'add').length,
+      updatedCount: changed.filter(item => item.op === 'update').length,
+      clearedCount: changed.filter(item => item.op === 'clear' || item.op === 'remove').length,
+    };
+  }, [diffs]);
 
   const publishReport = useMemo(() => {
     if (!analysis || !effectiveDraft) return null;
@@ -118,12 +202,18 @@ export function AdminContentImport() {
 
   const analyzeInput = async (jsonText: string) => {
     setSavedDestination(null);
+    setConcurrencyConflict(null);
     await run('parse', async () => {
       const parsed = parseContentPackageJson(jsonText);
       const existing: ExistingMatch = parsed.kind === 'project'
         ? { kind: 'project', record: await getProjectBySlug(parsed.draft.slug) }
         : { kind: 'article', record: await getArticleBySlug(parsed.draft.slug) };
-      return { parsed, existing };
+      return {
+        parsed,
+        existing,
+        snapshotUpdatedAt: existing.record?.updated_at ?? null,
+        snapshotTranslationsUpdatedAt: existing.record?.translations_updated_at ?? null,
+      };
     }, {
       onSuccess: result => {
         setAnalysis(result);
@@ -154,13 +244,14 @@ export function AdminContentImport() {
   const handleLoadSample = (kind: 'project' | 'article') => {
     setFeedback(null);
     setAnalysis(null);
+    setConcurrencyConflict(null);
     setSavedDestination(null);
     setConfirmUpdateExisting(false);
     setRawJson(kind === 'project' ? SAMPLE_PROJECT_PACKAGE_JSON : SAMPLE_ARTICLE_PACKAGE_JSON);
   };
 
   const handleSave = async (targetStatus: ContentStatus) => {
-    if (!analysis || !effectiveDraft) return;
+    if (!analysis || !effectiveDraft || modeError) return;
     const existingRecord = analysis.existing.record;
     if (existingRecord && !confirmUpdateExisting) {
       setFeedback({
@@ -170,46 +261,88 @@ export function AdminContentImport() {
       return;
     }
 
+    setConcurrencyConflict(null);
+
     await run('save', async () => {
       if (analysis.parsed.kind === 'project') {
         const draftToSave = serializeProjectDraft(effectiveDraft as ProjectDraftShape, targetStatus);
         const latestExisting = await getProjectBySlug(draftToSave.slug);
+
         if (!existingRecord && latestExisting) {
           setAnalysis(prev => prev ? {
             ...prev,
             existing: { kind: 'project', record: latestExisting },
+            snapshotUpdatedAt: latestExisting.updated_at,
+            snapshotTranslationsUpdatedAt: latestExisting.translations_updated_at ?? null,
           } : prev);
           setConfirmUpdateExisting(false);
-          throw new Error(`Slug「${draftToSave.slug}」已存在记录（防止重复创建），请核对更新差异并确认更新后再保存。`);
+          throw new Error(`Slug「${draftToSave.slug}」在你预览期间已被其他操作创建，已取消直接新建，请核对最新差异并确认后再更新。`);
         }
+
         if (existingRecord) {
+          if (!latestExisting) {
+            throw new Error(`目标记录「${draftToSave.slug}」在你预览后已被删除或重命名，请重新解析内容包。`);
+          }
+          if (
+            latestExisting.id !== existingRecord.id
+            || latestExisting.updated_at !== analysis.snapshotUpdatedAt
+            || (latestExisting.translations_updated_at ?? null) !== analysis.snapshotTranslationsUpdatedAt
+          ) {
+            setConcurrencyConflict({
+              expected: analysis.snapshotUpdatedAt || '未知',
+              actual: latestExisting.updated_at,
+            });
+            throw new Error('检测到数据库记录在你预览期间已被其他操作更新，为防止静默覆盖已取消保存。请点击「重新拉取最新记录并对比差异」后再确认更新。');
+          }
+
           const updated = await updateProject(existingRecord.id, {
             ...draftToSave,
             published_at: targetStatus === 'published' ? (existingRecord.published_at || new Date().toISOString()) : null,
-          });
+          }, { expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined });
           return { kind: 'project' as const, record: updated };
         }
+
         const created = await createProject(draftToSave);
         return { kind: 'project' as const, record: created };
       }
 
       const draftToSave = serializeArticleDraft(effectiveDraft as ArticleDraftShape, targetStatus);
       const latestExisting = await getArticleBySlug(draftToSave.slug);
+
       if (!existingRecord && latestExisting) {
         setAnalysis(prev => prev ? {
           ...prev,
           existing: { kind: 'article', record: latestExisting },
+          snapshotUpdatedAt: latestExisting.updated_at,
+          snapshotTranslationsUpdatedAt: latestExisting.translations_updated_at ?? null,
         } : prev);
         setConfirmUpdateExisting(false);
-        throw new Error(`Slug「${draftToSave.slug}」已存在记录（防止重复创建），请核对更新差异并确认更新后再保存。`);
+        throw new Error(`Slug「${draftToSave.slug}」在你预览期间已被其他操作创建，已取消直接新建，请核对最新差异并确认后再更新。`);
       }
+
       if (existingRecord) {
+        if (!latestExisting) {
+          throw new Error(`目标记录「${draftToSave.slug}」在你预览后已被删除或重命名，请重新解析内容包。`);
+        }
+        if (
+          latestExisting.id !== existingRecord.id
+          || latestExisting.updated_at !== analysis.snapshotUpdatedAt
+          || (latestExisting.translations_updated_at ?? null) !== analysis.snapshotTranslationsUpdatedAt
+        ) {
+          setConcurrencyConflict({
+            expected: analysis.snapshotUpdatedAt || '未知',
+            actual: latestExisting.updated_at,
+          });
+          throw new Error('检测到数据库记录在你预览期间已被其他操作更新，为防止静默覆盖已取消保存。请点击「重新拉取最新记录并对比差异」后再确认更新。');
+        }
+
         const updated = await updateArticle(existingRecord.id, {
           ...draftToSave,
           published_at: targetStatus === 'published' ? (existingRecord.published_at || new Date().toISOString()) : null,
-        });
+        }, { expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined });
         return { kind: 'article' as const, record: updated };
       }
+
       const created = await createArticle(draftToSave);
       return { kind: 'article' as const, record: created };
     }, {
@@ -218,11 +351,14 @@ export function AdminContentImport() {
         : '内容包已校验并保存为草稿！',
       onSuccess: saved => {
         setConfirmUpdateExisting(false);
+        setConcurrencyConflict(null);
         setAnalysis(prev => prev ? {
           ...prev,
           existing: saved.kind === 'project'
             ? { kind: 'project', record: saved.record }
             : { kind: 'article', record: saved.record },
+          snapshotUpdatedAt: saved.record.updated_at,
+          snapshotTranslationsUpdatedAt: saved.record.translations_updated_at ?? null,
         } : prev);
         setSavedDestination({
           kind: saved.kind,
@@ -237,6 +373,7 @@ export function AdminContentImport() {
   const existingRecord = analysis?.existing.record || null;
   const visibleDiffs = onlyChangedDiffs ? diffs.filter(d => d.changed) : diffs;
   const saveBlockedByConfirm = Boolean(existingRecord && !confirmUpdateExisting);
+  const saveDisabled = busy || saveBlockedByConfirm || Boolean(modeError);
 
   const previewUiItem = useMemo(() => {
     if (!analysis || !effectiveDraft) return null;
@@ -246,9 +383,11 @@ export function AdminContentImport() {
         item: resolveProject(projectDraftToUiModel(effectiveDraft as ProjectDraftShape), previewLang),
       };
     }
+    const item: ResolvedArticle = resolveArticle(articleDraftToUiModel(effectiveDraft as ArticleDraftShape), previewLang);
     return {
       kind: 'article' as const,
-      item: resolveArticle(articleDraftToUiModel(effectiveDraft as ArticleDraftShape), previewLang),
+      item,
+      noticeKey: getArticleFallbackNoticeKey(item),
     };
   }, [analysis, effectiveDraft, previewLang]);
 
@@ -257,7 +396,7 @@ export function AdminContentImport() {
       <AdminPageHeader
         eyebrow="结构化内容工作流"
         title="导入内容包"
-        description="上传或粘贴 Gemini 生成的项目 / 笔记 JSON 内容包，先校验三语完整性、Slug 冲突与页面效果，再按需存草稿或发布。"
+        description="上传或粘贴 Gemini 生成的项目 / 笔记 JSON 内容包，支持新建完整包与增量更新补丁，先校验差异与页面效果再决定存草稿或发布。"
         actions={
           <>
             <Link to={initialKind === 'article' ? '/admin/articles' : '/admin/projects'} className="admin-btn admin-btn-secondary">
@@ -274,6 +413,31 @@ export function AdminContentImport() {
       />
 
       <AdminFeedback feedback={feedback} />
+
+      {concurrencyConflict && (
+        <div className="admin-card admin-import-conflict" role="region" aria-label="并发更新冲突处理">
+          <div className="admin-import-conflict-head">
+            <AlertTriangle size={18} aria-hidden="true" />
+            <div>
+              <strong>数据库记录已在其他窗口发生变化，未执行写入</strong>
+              <p>
+                你预览时的快照版本与数据库最新记录不一致（{concurrencyConflict.expected} → {concurrencyConflict.actual || '已更新'}）。输入框中的 JSON 已完整保留。
+              </p>
+            </div>
+          </div>
+          <div className="admin-import-actions">
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary admin-btn-sm"
+              onClick={() => void analyzeInput(rawJson)}
+              disabled={busy}
+            >
+              <RefreshCw size={14} />
+              <span>重新拉取最新记录并对比差异</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {savedDestination && (
         <div className="admin-card admin-import-success-card">
@@ -297,7 +461,7 @@ export function AdminContentImport() {
         <div className="admin-card-header">
           <div>
             <h2 className="admin-card-title">1. 上传或粘贴 JSON 内容包</h2>
-            <p className="admin-card-description">解析失败或保存出错时，当前输入框中的 JSON 文本与编辑状态会被完整保留。</p>
+            <p className="admin-card-description">未提供的字段在增量更新时保留数据库原值；如需主动清空可选字段，请使用 "clear_fields" 或传 null。</p>
           </div>
           <label className="admin-btn admin-btn-secondary admin-btn-sm" style={{ cursor: 'pointer' }}>
             <Upload size={14} />
@@ -319,11 +483,12 @@ export function AdminContentImport() {
             id="content-package-json"
             className="admin-textarea admin-import-json-input"
             rows={12}
-            placeholder='粘贴包含 schemaVersion、kind ("project" | "article")、slug、zh、en、ja 的 JSON 内容...'
+            placeholder='粘贴包含 schemaVersion、kind ("project" | "article")、slug、可选 mode ("create" | "update") 及 zh/en/ja 的 JSON 内容...'
             value={rawJson}
             onChange={event => {
               setRawJson(event.target.value);
               if (analysis) setAnalysis(null);
+              if (concurrencyConflict) setConcurrencyConflict(null);
             }}
             disabled={busy}
           />
@@ -346,6 +511,7 @@ export function AdminContentImport() {
               onClick={() => {
                 setRawJson('');
                 setAnalysis(null);
+                setConcurrencyConflict(null);
                 setFeedback(null);
                 setSavedDestination(null);
               }}
@@ -357,18 +523,29 @@ export function AdminContentImport() {
         </div>
       </section>
 
-      {analysis && effectiveDraft && publishReport && (
+      {analysis && effectiveDraft && publishReport && effectiveCompleteness && mergeResult && (
         <>
           <section className="admin-card" aria-label="步骤二至四：Schema、三语完整性与 Slug 检查">
             <div className="admin-card-header">
               <div>
                 <h2 className="admin-card-title">2. Schema 校验、三语完整性与 Slug 检查</h2>
                 <p className="admin-card-description">
-                  类型：{analysis.parsed.kind === 'project' ? '作品项目 (project)' : '思考笔记 (article)'} · Schema v{analysis.parsed.schemaVersion} · Slug：<code>{effectiveDraft.slug}</code>
+                  类型：{analysis.parsed.kind === 'project' ? '作品项目 (project)' : '思考笔记 (article)'} ·
+                  模式：{existingRecord ? '增量更新已有记录 (保留未提供字段)' : '新建完整记录'} ·
+                  Schema v{analysis.parsed.schemaVersion} · Slug：<code>{effectiveDraft.slug}</code>
                 </p>
               </div>
-              <span className="admin-i18n-status-pill is-complete">Schema 校验通过</span>
+              <span className={`admin-i18n-status-pill is-${modeError ? 'unsaved' : 'complete'}`}>
+                {modeError ? '模式校验未通过' : 'Schema 校验通过'}
+              </span>
             </div>
+
+            {modeError && (
+              <div className="admin-alert admin-alert-error" role="alert">
+                <AlertTriangle size={17} />
+                <span>{modeError}</span>
+              </div>
+            )}
 
             {existingRecord ? (
               <div className="admin-import-conflict" role="region" aria-label="Slug 冲突与更新确认">
@@ -400,16 +577,32 @@ export function AdminContentImport() {
                   </label>
                 </div>
               </div>
-            ) : (
+            ) : !modeError ? (
               <div className="admin-alert admin-alert-info">
                 <CheckCircle2 size={17} />
                 <span>Slug「{effectiveDraft.slug}」尚未被占用，本次导入将创建一条新记录。</span>
+              </div>
+            ) : null}
+
+            {mergeResult.clearFields.length > 0 && (
+              <div className="admin-alert admin-alert-info" style={{ marginTop: '12px' }}>
+                <Info size={16} />
+                <span>本次导入声明显式清空以下字段：{mergeResult.clearFields.join('、')}。</span>
+              </div>
+            )}
+
+            {mergeResult.ignoredBlankFields.length > 0 && (
+              <div className="admin-alert admin-alert-info" style={{ marginTop: '12px' }}>
+                <Info size={16} />
+                <span>
+                  已保护数据库现有内容（包内空值未覆盖原非空字段）：{mergeResult.ignoredBlankFields.join('、')}。如需主动清空请传 null 或写入 clear_fields。
+                </span>
               </div>
             )}
 
             <div className="admin-grid-3" style={{ marginTop: '16px' }}>
               {CONTENT_LANGUAGES.map(lang => {
-                const comp = analysis.parsed.completeness[lang];
+                const comp = effectiveCompleteness[lang];
                 const info = CONTENT_LANGUAGE_INFO[lang];
                 return (
                   <div key={lang} className="admin-import-lang-card" data-status={comp.status}>
@@ -421,7 +614,7 @@ export function AdminContentImport() {
                     </div>
                     <p className="admin-label-desc" style={{ marginBottom: 0 }}>
                       {comp.missingFields.length === 0
-                        ? '全部核心文本字段已提供（保存后标记为已完成）'
+                        ? '全部核心文本字段已就绪（保存后标记为已完成）'
                         : `缺少字段：${comp.missingFields.join('、')}`}
                     </p>
                   </div>
@@ -436,7 +629,7 @@ export function AdminContentImport() {
                 <div>
                   <h2 className="admin-card-title">3. 现有记录更新差异 (Diff)</h2>
                   <p className="admin-card-description">
-                    共检测到 {diffs.filter(item => item.changed).length} 项字段变动
+                    共检测到 {diffSummary.changedCount} 项字段变动（新增 {diffSummary.addedCount} / 修改 {diffSummary.updatedCount} / 清空与移除 {diffSummary.clearedCount}），其余 {diffSummary.preservedCount} 项保留原值。
                   </p>
                 </div>
                 <label className="admin-editor-checkbox">
@@ -449,7 +642,7 @@ export function AdminContentImport() {
                 </label>
               </div>
               {visibleDiffs.length === 0 ? (
-                <p className="admin-label-desc">内容包与当前数据库记录相比没有字段差异。</p>
+                <p className="admin-label-desc">内容包与当前数据库记录相比没有字段差异（保持幂等，重复保存不会产生多余变动）。</p>
               ) : (
                 <div className="admin-table-container">
                   <table className="admin-table admin-import-diff-table">
@@ -457,15 +650,21 @@ export function AdminContentImport() {
                       <tr>
                         <th>语言 / 范围</th>
                         <th>字段</th>
+                        <th>操作</th>
                         <th>当前数据库值</th>
-                        <th>内容包新值</th>
+                        <th>写入后目标值</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visibleDiffs.map(item => (
-                        <tr key={item.key} data-changed={item.changed}>
+                        <tr key={item.key} data-changed={item.changed} data-op={item.op}>
                           <td><span className="admin-tag-pill">{item.scope}</span></td>
                           <td><strong>{item.label}</strong></td>
+                          <td>
+                            <span className={`admin-diff-op is-${item.op}`}>
+                              {OP_LABELS[item.op]}
+                            </span>
+                          </td>
                           <td className="admin-diff-cell">{item.before}</td>
                           <td className="admin-diff-cell">{item.after}</td>
                         </tr>
@@ -483,7 +682,7 @@ export function AdminContentImport() {
                 <h2 className="admin-card-title">{existingRecord ? '4.' : '3.'} 封面与外部链接检查</h2>
               </div>
               <div className="admin-import-link-grid">
-                {analysis.parsed.linkChecks.map(item => (
+                {effectiveLinkChecks.map(item => (
                   <div key={item.field} className="admin-import-link-item">
                     <div className="admin-import-lang-head">
                       <strong><Link2 size={14} aria-hidden="true" /> {item.label}</strong>
@@ -513,7 +712,7 @@ export function AdminContentImport() {
               <div className="admin-card-header">
                 <div>
                   <h2 className="admin-card-title">{existingRecord ? (analysis.parsed.kind === 'project' ? '5.' : '4.') : (analysis.parsed.kind === 'project' ? '4.' : '3.')} 最终页面效果预览</h2>
-                  <p className="admin-card-description">直接预览各语言在前台卡片与详情弹窗中的真实呈现（含回退逻辑）。</p>
+                  <p className="admin-card-description">直接预览各语言在前台卡片与详情弹窗中的真实呈现（含回退逻辑与正文语言提示）。</p>
                 </div>
                 <div className="admin-preview-controls">
                   <div className="admin-preview-lang-group" role="group" aria-label="预览语言切换">
@@ -562,10 +761,10 @@ export function AdminContentImport() {
                       <>
                         <h4>{previewUiItem.item.title}</h4>
                         <p className="admin-preview-subtitle">{previewUiItem.item.category} · {previewUiItem.item.date} · {previewUiItem.item.readTime}</p>
-                        {previewUiItem.item.isFallback && (
+                        {previewUiItem.noticeKey && (
                           <div className="admin-alert admin-alert-info">
                             <Info size={15} />
-                            <span>当前语言无独立译文，已自动回退显示中文。</span>
+                            <span>{translateKey(previewUiItem.noticeKey, previewLang)}</span>
                           </div>
                         )}
                         <p>{previewUiItem.item.content.lead || previewUiItem.item.excerpt}</p>
@@ -582,7 +781,7 @@ export function AdminContentImport() {
             <div className="admin-card-header">
               <div>
                 <h2 className="admin-card-title">发布前检查与保存操作</h2>
-                <p className="admin-card-description">确认检查结果后，选择存为草稿或直接发布。</p>
+                <p className="admin-card-description">确认检查结果后，选择存为草稿或直接发布（点击下方按钮后即按所选状态保存）。</p>
               </div>
             </div>
 
@@ -602,7 +801,7 @@ export function AdminContentImport() {
               <button
                 type="button"
                 className="admin-btn admin-btn-secondary"
-                disabled={busy || saveBlockedByConfirm}
+                disabled={saveDisabled}
                 onClick={() => void handleSave('draft')}
               >
                 <Save size={15} />
@@ -611,7 +810,7 @@ export function AdminContentImport() {
               <button
                 type="button"
                 className="admin-btn admin-btn-primary"
-                disabled={busy || saveBlockedByConfirm}
+                disabled={saveDisabled}
                 onClick={() => void handleSave('published')}
               >
                 <CheckCircle size={15} />

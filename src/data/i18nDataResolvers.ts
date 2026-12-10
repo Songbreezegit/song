@@ -62,68 +62,174 @@ export function resolveProject(project: Project, lang: SupportedLanguage): Proje
   };
 }
 
-function hasArticleTranslationContent(entry: Partial<Article>): boolean {
-  if (entry.title?.trim() || entry.subtitle?.trim() || entry.excerpt?.trim() || entry.category?.trim()) {
-    return true;
-  }
-  if (Array.isArray(entry.tags) && entry.tags.some(t => t.trim())) {
-    return true;
-  }
-  if (entry.content?.lead?.trim()) {
-    return true;
-  }
-  if (Array.isArray(entry.content?.sections) && entry.content.sections.length > 0) {
-    return entry.content.sections.some(sec =>
-      Boolean(
-        sec.heading?.trim()
-        || sec.quote?.trim()
-        || sec.code?.snippet?.trim()
-        || sec.callout?.text?.trim()
-        || sec.body?.some(p => p.trim())
-        || (sec.table && (sec.table.rows.length > 0 || sec.table.headers.some(h => h.trim())))
-      )
-    );
-  }
-  return false;
+export interface ArticleTranslationResolution {
+  titleLanguage: SupportedLanguage;
+  excerptLanguage: SupportedLanguage;
+  contentLanguage: SupportedLanguage;
+  hasIndependentTitle: boolean;
+  hasIndependentExcerpt: boolean;
+  hasIndependentContent: boolean;
+  isPartialFallback: boolean;
 }
 
-export function resolveArticle(article: Article, lang: SupportedLanguage): Article & { isFallback: boolean } {
-  if (article.lang === lang || lang === 'zh') {
-    return { ...article, isFallback: false };
+export type ResolvedArticle = Article & {
+  isFallback: boolean;
+  translationStatus: ArticleTranslationResolution;
+};
+
+function sectionsHaveContent(sections?: Article['content']['sections']): boolean {
+  if (!Array.isArray(sections) || sections.length === 0) return false;
+  return sections.some(sec =>
+    Boolean(
+      sec.heading?.trim()
+      || sec.quote?.trim()
+      || sec.code?.snippet?.trim()
+      || sec.callout?.text?.trim()
+      || sec.body?.some(p => p.trim())
+      || (sec.table && (sec.table.rows.length > 0 || sec.table.headers.some(h => h.trim())))
+    )
+  );
+}
+
+function pickTextWithSource(
+  sources: Array<{ lang: SupportedLanguage; value?: string }>,
+  fallbackLang: SupportedLanguage,
+  fallback: string
+): { value: string; sourceLang: SupportedLanguage } {
+  for (const item of sources) {
+    if (typeof item.value === 'string' && item.value.trim()) {
+      return { value: item.value, sourceLang: item.lang };
+    }
   }
+  return { value: fallback, sourceLang: fallbackLang };
+}
 
-  const db = article.translations;
-  const candidates: Partial<Article>[] = (
-    lang === 'ja' ? [db?.ja, db?.en] : [db?.en]
-  ).filter((entry): entry is Partial<Article> => Boolean(entry && hasArticleTranslationContent(entry)));
+function pickSectionsWithSource(
+  sources: Array<{ lang: SupportedLanguage; sections?: Article['content']['sections'] }>,
+  fallbackLang: SupportedLanguage,
+  fallbackSections: Article['content']['sections']
+): { sections: Article['content']['sections']; sourceLang: SupportedLanguage } {
+  for (const item of sources) {
+    if (sectionsHaveContent(item.sections)) {
+      return { sections: item.sections!, sourceLang: item.lang };
+    }
+  }
+  return { sections: fallbackSections, sourceLang: fallbackLang };
+}
 
-  if (candidates.length === 0) {
+export function resolveArticle(article: Article, lang: SupportedLanguage): ResolvedArticle {
+  const baseLang: SupportedLanguage = article.lang || 'zh';
+  if (baseLang === lang || lang === 'zh') {
     return {
       ...article,
-      isFallback: true,
+      isFallback: false,
+      translationStatus: {
+        titleLanguage: baseLang,
+        excerptLanguage: baseLang,
+        contentLanguage: baseLang,
+        hasIndependentTitle: true,
+        hasIndependentExcerpt: true,
+        hasIndependentContent: true,
+        isPartialFallback: false,
+      },
     };
   }
 
-  const lead = pickText(candidates.map(c => c.content?.lead), article.content.lead);
-  let sections = article.content.sections;
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate.content?.sections) && candidate.content.sections.length > 0) {
-      sections = candidate.content.sections;
-      break;
-    }
+  const db = article.translations;
+  const candidateEntries: Array<{ lang: SupportedLanguage; entry: Partial<Article> }> = [];
+  if (lang === 'ja') {
+    if (db?.ja) candidateEntries.push({ lang: 'ja', entry: db.ja });
+    if (db?.en) candidateEntries.push({ lang: 'en', entry: db.en });
+  } else {
+    if (db?.en) candidateEntries.push({ lang: 'en', entry: db.en });
   }
+
+  const titlePick = pickTextWithSource(
+    candidateEntries.map(c => ({ lang: c.lang, value: c.entry.title })),
+    baseLang,
+    article.title
+  );
+  const excerptPick = pickTextWithSource(
+    candidateEntries.map(c => ({ lang: c.lang, value: c.entry.excerpt })),
+    baseLang,
+    article.excerpt
+  );
+
+  const leadPick = pickTextWithSource(
+    candidateEntries.map(c => ({ lang: c.lang, value: c.entry.content?.lead })),
+    baseLang,
+    article.content.lead
+  );
+  const sectionsPick = pickSectionsWithSource(
+    candidateEntries.map(c => ({ lang: c.lang, sections: c.entry.content?.sections })),
+    baseLang,
+    article.content.sections
+  );
+
+  const baseHasLead = Boolean(article.content.lead?.trim());
+  const baseHasSections = sectionsHaveContent(article.content.sections);
+  const hasAnyBodyContent = baseHasLead
+    || baseHasSections
+    || Boolean(leadPick.value.trim())
+    || sectionsHaveContent(sectionsPick.sections);
+
+  let contentLanguage: SupportedLanguage = baseLang;
+  let hasIndependentContent = false;
+  let isPartialFallback = false;
+
+  if (!hasAnyBodyContent) {
+    contentLanguage = titlePick.sourceLang;
+    hasIndependentContent = titlePick.sourceLang === lang;
+  } else {
+    contentLanguage = baseHasSections || sectionsHaveContent(sectionsPick.sections)
+      ? sectionsPick.sourceLang
+      : leadPick.sourceLang;
+
+    const leadSatisfiedInTarget = !baseHasLead || leadPick.sourceLang === lang;
+    const sectionsSatisfiedInTarget = !baseHasSections || sectionsPick.sourceLang === lang;
+    const targetHasSomeBody = leadPick.sourceLang === lang || sectionsPick.sourceLang === lang;
+
+    hasIndependentContent = leadSatisfiedInTarget && sectionsSatisfiedInTarget && targetHasSomeBody;
+
+    const mixedLeadAndSections = (baseHasLead || Boolean(leadPick.value.trim()))
+      && (baseHasSections || sectionsHaveContent(sectionsPick.sections))
+      && leadPick.sourceLang !== sectionsPick.sourceLang;
+    isPartialFallback = !hasIndependentContent && (targetHasSomeBody || mixedLeadAndSections);
+  }
+
+  const isFallback = !hasIndependentContent;
 
   return {
     ...article,
-    title: pickText(candidates.map(c => c.title), article.title),
-    subtitle: pickText(candidates.map(c => c.subtitle), article.subtitle),
-    excerpt: pickText(candidates.map(c => c.excerpt), article.excerpt),
-    category: pickText(candidates.map(c => c.category), article.category),
-    tags: pickStringArray(candidates.map(c => c.tags), article.tags),
+    title: titlePick.value,
+    subtitle: pickText(candidateEntries.map(c => c.entry.subtitle), article.subtitle),
+    excerpt: excerptPick.value,
+    category: pickText(candidateEntries.map(c => c.entry.category), article.category),
+    tags: pickStringArray(candidateEntries.map(c => c.entry.tags), article.tags),
     content: {
-      lead,
-      sections,
+      lead: leadPick.value,
+      sections: sectionsPick.sections,
     },
-    isFallback: false,
+    isFallback,
+    translationStatus: {
+      titleLanguage: titlePick.sourceLang,
+      excerptLanguage: excerptPick.sourceLang,
+      contentLanguage,
+      hasIndependentTitle: titlePick.sourceLang === lang,
+      hasIndependentExcerpt: excerptPick.sourceLang === lang,
+      hasIndependentContent,
+      isPartialFallback,
+    },
   };
+}
+
+export function getArticleFallbackNoticeKey(
+  article: Pick<ResolvedArticle, 'isFallback' | 'translationStatus'>
+): string | null {
+  if (!article.isFallback) return null;
+  const status = article.translationStatus;
+  if (status.isPartialFallback) return 'notes.fallbackPartialBodyNotice';
+  if (status.contentLanguage === 'en') return 'notes.fallbackBodyEnglishNotice';
+  if (status.hasIndependentTitle || status.hasIndependentExcerpt) return 'notes.fallbackBodyChineseNotice';
+  return 'notes.fallbackNotice';
 }

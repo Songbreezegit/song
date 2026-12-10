@@ -6,7 +6,7 @@ import {
   buildLocalizedPath,
   isSupportedLanguage,
 } from '../src/i18n/utils';
-import { resolveProject, resolveArticle } from '../src/data/i18nDataResolvers';
+import { resolveProject, resolveArticle, getArticleFallbackNoticeKey } from '../src/data/i18nDataResolvers';
 import type { Project, Article } from '../src/data/portfolioData';
 
 describe('i18n infrastructure', () => {
@@ -198,9 +198,34 @@ describe('i18n infrastructure', () => {
       expect(resolvedJa.title).toBe('中文测试文章');
     });
 
-    it('uses localized article translation when available', () => {
+    it('uses localized article translation when available with body', () => {
       const articleWithTranslation: Article = {
         ...mockArticle,
+        translations: {
+          en: {
+            title: 'English Test Article',
+            excerpt: 'English excerpt',
+            content: { lead: 'English lead', sections: [] },
+          },
+        },
+      };
+
+      const resolved = resolveArticle(articleWithTranslation, 'en');
+      expect(resolved.isFallback).toBe(false);
+      expect(resolved.title).toBe('English Test Article');
+      expect(resolved.translationStatus.hasIndependentTitle).toBe(true);
+      expect(resolved.translationStatus.hasIndependentExcerpt).toBe(true);
+      expect(resolved.translationStatus.hasIndependentContent).toBe(true);
+      expect(resolved.translationStatus.contentLanguage).toBe('en');
+    });
+
+    it('flags English title and excerpt with Chinese body as fallback rather than complete', () => {
+      const titleOnlyArticle: Article = {
+        ...mockArticle,
+        content: {
+          lead: '中文导言',
+          sections: [{ heading: '第一节', body: ['中文段落'] }],
+        },
         translations: {
           en: {
             title: 'English Test Article',
@@ -209,9 +234,66 @@ describe('i18n infrastructure', () => {
         },
       };
 
-      const resolved = resolveArticle(articleWithTranslation, 'en');
-      expect(resolved.isFallback).toBe(false);
+      const resolved = resolveArticle(titleOnlyArticle, 'en');
       expect(resolved.title).toBe('English Test Article');
+      expect(resolved.excerpt).toBe('English excerpt');
+      expect(resolved.content.lead).toBe('中文导言');
+      expect(resolved.isFallback).toBe(true);
+      expect(resolved.translationStatus.hasIndependentTitle).toBe(true);
+      expect(resolved.translationStatus.hasIndependentExcerpt).toBe(true);
+      expect(resolved.translationStatus.hasIndependentContent).toBe(false);
+      expect(resolved.translationStatus.contentLanguage).toBe('zh');
+      expect(resolved.translationStatus.isPartialFallback).toBe(false);
+      expect(getArticleFallbackNoticeKey(resolved)).toBe('notes.fallbackBodyChineseNotice');
+    });
+
+    it('preserves ja -> en -> zh fallback chain while accurately reporting body language status', () => {
+      const enFullArticle: Article = {
+        ...mockArticle,
+        content: {
+          lead: '中文导言',
+          sections: [{ heading: '第一节', body: ['中文段落'] }],
+        },
+        translations: {
+          en: {
+            title: 'English Title',
+            excerpt: 'English Excerpt',
+            content: {
+              lead: 'English Lead',
+              sections: [{ heading: 'Section 1', body: ['English Body'] }],
+            },
+          },
+          ja: {
+            title: '日本語タイトル',
+          },
+        },
+      };
+
+      const jaFallbackToEn = resolveArticle(enFullArticle, 'ja');
+      expect(jaFallbackToEn.title).toBe('日本語タイトル');
+      expect(jaFallbackToEn.content.lead).toBe('English Lead');
+      expect(jaFallbackToEn.isFallback).toBe(true);
+      expect(jaFallbackToEn.translationStatus.titleLanguage).toBe('ja');
+      expect(jaFallbackToEn.translationStatus.contentLanguage).toBe('en');
+      expect(getArticleFallbackNoticeKey(jaFallbackToEn)).toBe('notes.fallbackBodyEnglishNotice');
+
+      const partialJaBody = resolveArticle({
+        ...mockArticle,
+        content: {
+          lead: '中文导言',
+          sections: [{ heading: '中文节', body: ['中文正文'] }],
+        },
+        translations: {
+          ja: {
+            title: '日本語タイトル',
+            content: { lead: '日本語リード', sections: [] },
+          },
+        },
+      }, 'ja');
+      expect(partialJaBody.isFallback).toBe(true);
+      expect(partialJaBody.translationStatus.isPartialFallback).toBe(true);
+      expect(partialJaBody.translationStatus.contentLanguage).toBe('zh');
+      expect(getArticleFallbackNoticeKey(partialJaBody)).toBe('notes.fallbackPartialBodyNotice');
     });
   });
 });

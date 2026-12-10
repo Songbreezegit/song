@@ -15,5 +15,8 @@
   "readAria": "阅读：{title}",
   "readNote": "Read the note",
   "allCategory": "全部",
-  "fallbackNotice": "本文目前仅提供中文版本。"
+  "fallbackNotice": "本文目前仅提供中文版本。",
+  "fallbackBodyChineseNotice": "当前正文仍以中文版本显示。",
+  "fallbackBodyEnglishNotice": "日文正文尚未完成，当前以英文版本显示。",
+  "fallbackPartialBodyNotice": "正文部分章节尚无独立译文，缺失部分已按回退链显示。"
 }

@@ -111,9 +111,14 @@ export async function createProject(
   return data as ProjectRecord;
 }
 
+export interface UpdateProjectOptions {
+  expectedUpdatedAt?: string;
+}
+
 export async function updateProject(
   id: string,
-  projectData: Partial<ProjectRecord>
+  projectData: Partial<ProjectRecord>,
+  options?: UpdateProjectOptions
 ): Promise<ProjectRecord> {
   if (!isSupabaseConfigured) {
     throw new Error('Supabase 未配置，无法更新项目。');
@@ -137,15 +142,27 @@ export async function updateProject(
     payload.published_at = new Date().toISOString();
   }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('projects')
     .update(payload)
-    .eq('id', id)
-    .select()
-    .single();
+    .eq('id', id);
+
+  if (options?.expectedUpdatedAt) {
+    query = query.eq('updated_at', options.expectedUpdatedAt);
+  }
+
+  const { data, error } = options?.expectedUpdatedAt
+    ? await query.select().maybeSingle()
+    : await query.select().single();
 
   if (error?.code === '23505') throw new Error('Slug 已存在，请更换其他 Slug。');
+  if (options?.expectedUpdatedAt && error?.code === 'PGRST116') {
+    throw new Error('目标记录在分析后已被其他操作修改，本次保存已中止以防静默覆盖，请刷新并重新比对差异。');
+  }
   if (error) throw error;
+  if (!data) {
+    throw new Error('目标记录在分析后已被其他操作修改或删除，本次保存已中止以防静默覆盖，请刷新并重新比对差异。');
+  }
   return data as ProjectRecord;
 }
 

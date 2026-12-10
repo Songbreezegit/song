@@ -14,8 +14,8 @@ vi.mock('../src/lib/supabase', () => ({
   supabase: { from: backend.from, storage: { from: () => backend.storage } },
 }));
 
-import { fetchPublishedProjects, createProject } from '../src/services/projectService';
-import { fetchPublishedArticles } from '../src/services/articleService';
+import { fetchPublishedProjects, createProject, updateProject } from '../src/services/projectService';
+import { fetchPublishedArticles, updateArticle } from '../src/services/articleService';
 import { fetchSiteSettings } from '../src/services/siteService';
 import { verifyAdmin } from '../src/services/adminService';
 import { uploadMedia, listMedia } from '../src/services/mediaService';
@@ -104,5 +104,20 @@ describe('media validation and listing', () => {
     const files = await listMedia();
     expect(files).toHaveLength(101);
     expect(files[100].path).toBe('projects/nested/last.png');
+  });
+});
+
+describe('optimistic concurrency guard for content updates', () => {
+  it('blocks updateProject and updateArticle when expectedUpdatedAt does not match live row', async () => {
+    backend.query.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    await expect(
+      updateProject('proj-1', { title: 'Updated' }, { expectedUpdatedAt: '2026-12-01T00:00:00Z' })
+    ).rejects.toThrow('静默覆盖');
+    expect(backend.query.eq).toHaveBeenCalledWith('updated_at', '2026-12-01T00:00:00Z');
+
+    backend.query.maybeSingle.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116' } });
+    await expect(
+      updateArticle('art-1', { title: 'Updated' }, { expectedUpdatedAt: '2026-12-01T00:00:00Z' })
+    ).rejects.toThrow('静默覆盖');
   });
 });

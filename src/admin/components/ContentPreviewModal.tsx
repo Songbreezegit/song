@@ -1,7 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight, CheckCircle2, Info, X } from 'lucide-react';
 import { I18nProvider } from '../../i18n/I18nProvider';
-import { resolveArticle, resolveProject, type Article, type Project } from '../../data/portfolioData';
+import {
+  getArticleFallbackNoticeKey,
+  resolveArticle,
+  resolveProject,
+  type Project,
+  type ResolvedArticle,
+} from '../../data/portfolioData';
 import { ProjectCard } from '../../components/ProjectCard';
 import { NoteCard } from '../../components/NoteCard';
 import { getProjectRelease } from '../../data/projectReleases';
@@ -54,9 +60,10 @@ export function ContentPreviewModal({
   const resolvedProject: Project | null = payload.kind === 'project'
     ? resolveProject(projectDraftToUiModel(payload.draft), language)
     : null;
-  const resolvedArticle: (Article & { isFallback: boolean }) | null = payload.kind === 'article'
+  const resolvedArticle: ResolvedArticle | null = payload.kind === 'article'
     ? resolveArticle(articleDraftToUiModel(payload.draft), language)
     : null;
+  const articleNoticeKey = resolvedArticle ? getArticleFallbackNoticeKey(resolvedArticle) : null;
 
   const release = getProjectRelease(resolvedProject);
   const sourceUrl = resolvedProject ? safeExternalUrl(resolvedProject.githubUrl) : null;
@@ -203,10 +210,10 @@ export function ContentPreviewModal({
                       <h4>{resolvedArticle.title || '—'}</h4>
                       <p className="admin-preview-subtitle">{resolvedArticle.subtitle || '—'}</p>
                     </div>
-                    {resolvedArticle.isFallback && (
+                    {articleNoticeKey && (
                       <div className="admin-alert admin-alert-info">
                         <Info size={16} />
-                        <span>{translateKey('notes.fallbackNotice', language)}</span>
+                        <span>{translateKey(articleNoticeKey, language)}</span>
                       </div>
                     )}
                     <p className="admin-preview-lead">{resolvedArticle.content.lead || '暂无导语'}</p>

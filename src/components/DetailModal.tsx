@@ -1,7 +1,14 @@
 import { DataState } from './DataState';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { X, ArrowUpRight, Copy, Check, Info } from 'lucide-react';
-import { type Article, type Project, resolveProject, resolveArticle } from '../data/portfolioData';
+import {
+  type Article,
+  type Project,
+  type ResolvedArticle,
+  getArticleFallbackNoticeKey,
+  resolveProject,
+  resolveArticle,
+} from '../data/portfolioData';
 import { useI18n } from '../i18n/useI18n';
 import { safeExternalUrl } from '../lib/safeUrl';
 import { getProjectRelease } from '../data/projectReleases';
@@ -54,7 +61,10 @@ export function DetailModal({
 
   if (!item && !pending) return null;
 
-  const article = resolvedItem && 'content' in resolvedItem ? resolvedItem : null;
+  const article: ResolvedArticle | null = resolvedItem && 'content' in resolvedItem
+    ? (resolvedItem as ResolvedArticle)
+    : null;
+  const articleNoticeKey = article ? getArticleFallbackNoticeKey(article) : null;
   const project = resolvedItem && 'features' in resolvedItem ? resolvedItem : null;
   const release = getProjectRelease(project);
   const sourceUrl = project ? safeExternalUrl(project.githubUrl) : null;
@@ -114,10 +124,10 @@ export function DetailModal({
           )}
           {article && (
             <>
-              {article.isFallback && (
+              {articleNoticeKey && (
                 <div className="article-fallback-banner" role="status">
                   <Info size={16} />
-                  <span>{t('notes.fallbackNotice')}</span>
+                  <span>{t(articleNoticeKey)}</span>
                 </div>
               )}
               <p className="detail-lead">{article.content.lead}</p>

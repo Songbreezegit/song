@@ -68,7 +68,13 @@ export interface Project {
   translations?: Partial<Record<'zh' | 'en' | 'ja', import('./projectTranslations').LocalizedProjectFields>>;
 }
 
-export { resolveProject, resolveArticle } from './i18nDataResolvers';
+export {
+  resolveProject,
+  resolveArticle,
+  getArticleFallbackNoticeKey,
+  type ArticleTranslationResolution,
+  type ResolvedArticle,
+} from './i18nDataResolvers';
 
 
 export const PROFILE = {

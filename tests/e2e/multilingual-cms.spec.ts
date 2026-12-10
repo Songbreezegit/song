@@ -229,7 +229,8 @@ test('Project 3-language editor isolates languages, tracks honest incomplete sta
 
   // Save incomplete English draft first -> must remain honest incomplete, never '已完成'
   await page.getByRole('button', { name: '存为草稿' }).click();
-  await expect(page.getByRole('status')).toContainText('项目创建成功！');
+  await expect(page).toHaveURL(/\/admin\/projects\/created-\d+$/);
+  await expect(page.locator('#project-title')).toHaveValue('StillDue');
   expect(state.projects[0]?.status).toBe('draft');
   expect(state.projects[0]?.translation_meta?.en?.status).toBe('incomplete');
 
@@ -312,7 +313,8 @@ test('Article 3-language editor isolates tabs and publishes multilingual title, 
   await page.screenshot({ path: path.join(screenshotDir, 'admin-article-i18n-editor.png'), fullPage: true });
 
   await page.getByRole('button', { name: '保存并发布' }).click();
-  await expect(page.getByRole('status')).toContainText('文章已成功创建！');
+  await expect(page).toHaveURL(/\/admin\/articles\/created-\d+$/);
+  await expect(page.locator('#article-title')).toHaveValue('把三语文章放进一个清晰工作台');
   expect(state.articles).toHaveLength(1);
 
   await page.goto('/en/?note=calm-i18n-notes');
@@ -425,6 +427,307 @@ test('Unauthenticated visitors cannot access drafts or admin routes, and mobile 
   await expect(page.locator('.site.is-ready')).toBeVisible();
   await assertNoHorizontalOverflow(page);
   await page.screenshot({ path: path.join(screenshotDir, 'public-mobile-en.png'), fullPage: false, animations: 'disabled' });
+
+  expect(errors).toEqual([]);
+});
+
+test('Incremental project import preserves omitted and blank fields, clears explicitly via clear_fields/null, and stays idempotent', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = attachErrorWatchers(page);
+  const state = await fixture(page);
+  state.projects.push({
+    id: 'proj-stilldue-existing',
+    slug: 'stilldue',
+    title: 'StillDue',
+    subtitle: '原有中文副标题',
+    tagline: '原有中文定位',
+    category: 'android',
+    category_label: 'Android / Kotlin',
+    year: '2025',
+    featured: true,
+    description: '原有中文卡片简介',
+    overview: '原有中文项目概览',
+    features: ['持续提醒', '快速记录'],
+    development_notes: '原有工程思考',
+    challenges_solutions: [{ challenge: '原有难点', solution: '原有解法' }],
+    tech_stack: ['Kotlin', 'Compose'],
+    github_url: 'https://github.com/Songbreezegit/example',
+    live_url: 'https://stilldue.songisle.xyz/',
+    cover_image: '/assets/work/work-lizhang-cover.webp',
+    image_theme: { bgColor: '#112233', accentColor: '#38BDF8', type: 'mobile' },
+    translations: {
+      en: {
+        title: 'StillDue EN',
+        subtitle: 'Old EN Sub',
+        overview: 'Existing EN overview',
+        features: ['Existing EN feature'],
+      },
+      ja: {
+        title: 'StillDue JA',
+        overview: 'Existing JA overview',
+      },
+    },
+    status: 'published',
+    sort_order: 7,
+    published_at: '2026-12-01T00:00:00Z',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+  });
+
+  await login(page);
+  await page.goto('/admin/import');
+  const jsonInput = page.locator('#content-package-json');
+
+  // 1. Incremental update with omitted fields and blank cover_image placeholder
+  const patchJson = JSON.stringify({
+    schemaVersion: '1.0',
+    kind: 'project',
+    mode: 'update',
+    slug: 'stilldue',
+    cover_image: '',
+    image_theme: { accentColor: '#00AA77' },
+    zh: { overview: '增量更新后的中文概览' },
+    en: { subtitle: 'Incremental EN Sub' },
+  }, null, 2);
+
+  await jsonInput.fill(patchJson);
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+  await expect(page.getByText('已保护数据库现有内容')).toContainText('cover_image');
+  await expect(page.locator('.admin-import-diff-table')).toContainText('增量更新后的中文概览');
+  await expect(page.locator('.admin-import-diff-table')).toContainText('Incremental EN Sub');
+  await expect(page.locator('.admin-import-diff-table')).toContainText('#00AA77');
+
+  await page.getByLabel(/确认更新已存在的「stilldue」记录/).check();
+  await page.getByRole('button', { name: '更新并立即发布' }).click();
+  await expect(page.getByRole('status')).toContainText('内容包已校验并发布');
+
+  // Verify omitted DB fields & sibling language fields stayed intact
+  expect(state.projects).toHaveLength(1);
+  expect(state.projects[0]?.cover_image).toBe('/assets/work/work-lizhang-cover.webp');
+  expect(state.projects[0]?.github_url).toBe('https://github.com/Songbreezegit/example');
+  expect(state.projects[0]?.sort_order).toBe(7);
+  expect(state.projects[0]?.image_theme).toEqual({ bgColor: '#112233', accentColor: '#00AA77', type: 'mobile' });
+  expect(state.projects[0]?.subtitle).toBe('原有中文副标题');
+  expect(state.projects[0]?.overview).toBe('增量更新后的中文概览');
+  expect(state.projects[0]?.challenges_solutions).toEqual([{ challenge: '原有难点', solution: '原有解法' }]);
+  expect(state.projects[0]?.translations?.en?.overview).toBe('Existing EN overview');
+  expect(state.projects[0]?.translations?.en?.subtitle).toBe('Incremental EN Sub');
+  expect(state.projects[0]?.translations?.ja?.overview).toBe('Existing JA overview');
+
+  // 2. Re-importing identical package shows 0 diff (idempotency)
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+  await expect(page.getByText(/没有字段差异/)).toBeVisible();
+
+  // 3. Explicit clearing via clear_fields and null clears only specified targets
+  await jsonInput.fill(JSON.stringify({
+    schemaVersion: '1.0',
+    kind: 'project',
+    slug: 'stilldue',
+    clear_fields: ['zh.challenges_solutions'],
+    cover_image: null,
+  }, null, 2));
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+  await expect(page.locator('.admin-import-diff-table')).toContainText('显式清空');
+  await expect(page.locator('.admin-import-diff-table')).toContainText('封面图片');
+  await expect(page.locator('.admin-import-diff-table')).toContainText('挑战与解决方案');
+
+  await page.getByLabel(/确认更新已存在的「stilldue」记录/).check();
+  await page.getByRole('button', { name: '更新并立即发布' }).click();
+  await expect(page.getByRole('status')).toContainText('内容包已校验并发布');
+  expect(state.projects[0]?.cover_image).toBe('');
+  expect(state.projects[0]?.challenges_solutions).toEqual([]);
+
+  expect(errors).toEqual([]);
+});
+
+test('Article import diffs full section internals without section count shift and blocks concurrent overwrites', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = attachErrorWatchers(page);
+  const state = await fixture(page);
+  state.articles.push({
+    id: 'art-concurrent',
+    slug: 'deep-article-sync',
+    title: '深度结构化笔记',
+    subtitle: '原文副标题',
+    category: '工程实践',
+    category_slug: 'development',
+    date: '2026.10.12',
+    year: '2026',
+    read_time: '6 min',
+    tags: ['架构', 'CMS'],
+    excerpt: '原文摘要',
+    content: {
+      lead: '原文导语保持不变',
+      sections: [
+        {
+          heading: '第一节',
+          body: ['旧段落内容'],
+          quote: '旧引述文字',
+          code: { language: 'ts', filename: 'sample.ts', snippet: 'const v = 1;' },
+          table: { headers: ['指标', '状态'], rows: [['同步', '旧状态']] },
+          callout: { type: 'note', text: '旧提示框文本' },
+        },
+      ],
+    },
+    translations: {
+      ja: {
+        title: '既存の日本語タイトル',
+        content: { lead: '既存の日本語リード', sections: [{ heading: '第1節', body: ['既存の本文'] }] },
+      },
+    },
+    status: 'published',
+    sort_order: 4,
+    published_at: '2026-10-12T00:00:00Z',
+    created_at: '2026-10-12T00:00:00Z',
+    updated_at: '2026-10-12T00:00:00Z',
+  });
+
+  await login(page);
+  await page.goto('/admin/import');
+  const jsonInput = page.locator('#content-package-json');
+
+  const articlePatchJson = JSON.stringify({
+    schemaVersion: '1.0',
+    kind: 'article',
+    slug: 'deep-article-sync',
+    sort_order: 12,
+    zh: {
+      content: {
+        sections: [
+          {
+            heading: '第一节',
+            body: ['新段落内容（节数不变）'],
+            quote: '旧引述文字',
+            code: { language: 'ts', filename: 'sample.ts', snippet: 'const v = 2;' },
+            table: { headers: ['指标', '状态'], rows: [['同步', '已校验']] },
+            callout: { type: 'warning', text: '新警告提示文本' },
+          },
+        ],
+      },
+    },
+  }, null, 2);
+
+  await jsonInput.fill(articlePatchJson);
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+
+  const diffTable = page.locator('.admin-import-diff-table');
+  await expect(diffTable).toContainText('排序权重');
+  await expect(diffTable).toContainText('新段落内容（节数不变）');
+  await expect(diffTable).toContainText('const v = 2;');
+  await expect(diffTable).toContainText('已校验');
+  await expect(diffTable).toContainText('[warning] 新警告提示文本');
+  await page.screenshot({ path: path.join(screenshotDir, 'admin-import-article-deep-diff.png'), fullPage: true });
+
+  // Simulate another writer modifying the record after analyze but before save
+  state.articles[0]!.updated_at = '2026-12-10T18:00:00Z';
+  state.articles[0]!.title = '并发窗口刚更新过的标题';
+
+  await page.getByLabel(/确认更新已存在的「deep-article-sync」记录/).check();
+  await page.getByRole('button', { name: '更新并立即发布' }).click();
+
+  // Save must abort without overwriting concurrent edit or losing JSON input
+  await expect(page.getByRole('region', { name: '并发更新冲突处理' })).toBeVisible();
+  await expect(jsonInput).toHaveValue(articlePatchJson);
+  expect(state.articles[0]?.title).toBe('并发窗口刚更新过的标题');
+  expect(state.articles[0]?.sort_order).toBe(4);
+
+  // Refresh latest snapshot & diff, then complete update preserving concurrent title & JA translation
+  await page.getByRole('button', { name: '重新拉取最新记录并对比差异' }).click();
+  await expect(page.getByText('当前标题：并发窗口刚更新过的标题')).toBeVisible();
+  await page.getByLabel(/确认更新已存在的「deep-article-sync」记录/).check();
+  await page.getByRole('button', { name: '更新并立即发布' }).click();
+  await expect(page.getByRole('status')).toContainText('内容包已校验并发布');
+  expect(state.articles[0]?.title).toBe('并发窗口刚更新过的标题');
+  expect(state.articles[0]?.sort_order).toBe(12);
+  expect(state.articles[0]?.content?.lead).toBe('原文导语保持不变');
+  expect(state.articles[0]?.translations?.ja?.title).toBe('既存の日本語タイトル');
+
+  expect(errors).toEqual([]);
+});
+
+test('Article detail modal reports accurate body language state for partial EN and JA->EN->ZH fallback', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = attachErrorWatchers(page);
+  const state = await fixture(page);
+
+  state.articles.push(
+    {
+      id: 'art-en-title-zh-body',
+      slug: 'en-title-zh-body',
+      title: '中文原题',
+      subtitle: '副标题',
+      category: '随笔',
+      category_slug: 'notes',
+      date: '2026.12.10',
+      year: '2026',
+      read_time: '3 min',
+      excerpt: '中文摘要',
+      content: {
+        lead: '这段正文仍是中文，没有英文翻译。',
+        sections: [{ heading: '中文正文章节', body: ['仅提供中文正文的内容。'] }],
+      },
+      tags: ['测试'],
+      translations: {
+        en: {
+          title: 'English Heading With Chinese Body',
+          excerpt: 'English summary exists while body stays Chinese.',
+        },
+      },
+      status: 'published',
+      sort_order: 1,
+      published_at: '2026-12-10T00:00:00Z',
+      created_at: '2026-12-10T00:00:00Z',
+      updated_at: '2026-12-10T00:00:00Z',
+    },
+    {
+      id: 'art-ja-via-en',
+      slug: 'ja-via-en-body',
+      title: '中文标题',
+      subtitle: '',
+      category: '工程',
+      category_slug: 'development',
+      date: '2026.12.10',
+      year: '2026',
+      read_time: '4 min',
+      excerpt: '中文摘要',
+      content: {
+        lead: '中文导语',
+        sections: [{ heading: '第一节', body: ['中文段落'] }],
+      },
+      tags: ['i18n'],
+      translations: {
+        en: {
+          title: 'English Fallback Title',
+          excerpt: 'English excerpt',
+          content: {
+            lead: 'English lead displayed via ja -> en fallback chain.',
+            sections: [{ heading: 'English Section', body: ['English body content.'] }],
+          },
+        },
+        ja: {
+          title: '日本語見出しのみ（本文は英語へフォールバック）',
+        },
+      },
+      status: 'published',
+      sort_order: 2,
+      published_at: '2026-12-10T00:00:00Z',
+      created_at: '2026-12-10T00:00:00Z',
+      updated_at: '2026-12-10T00:00:00Z',
+    }
+  );
+
+  await page.goto('/en/?note=en-title-zh-body');
+  const enDialog = page.getByRole('dialog');
+  await expect(enDialog).toContainText('English Heading With Chinese Body');
+  await expect(enDialog).toContainText('这段正文仍是中文，没有英文翻译。');
+  await expect(enDialog.locator('.article-fallback-banner')).toContainText('The body of this note is currently displayed in Chinese.');
+  await page.screenshot({ path: path.join(screenshotDir, 'public-note-partial-fallback-en.png'), fullPage: false });
+
+  await page.goto('/ja/?note=ja-via-en-body');
+  const jaDialog = page.getByRole('dialog');
+  await expect(jaDialog).toContainText('日本語見出しのみ');
+  await expect(jaDialog).toContainText('English body content.');
+  await expect(jaDialog.locator('.article-fallback-banner')).toContainText('この記事の日本語訳はまだないため、本文は英語版で表示されています。');
 
   expect(errors).toEqual([]);
 });
