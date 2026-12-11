@@ -20,6 +20,7 @@ import type {
   ArticleRecord,
   ArticleTranslations,
   ContentLanguage,
+  ContentStatus,
   ProjectRecord,
   ProjectTranslationFields,
   ProjectTranslations,
@@ -1161,11 +1162,57 @@ function createDiffPush(diffs: PackageDiffItem[]) {
   };
 }
 
-export function diffProjectWithExisting(existing: ProjectRecord, incoming: ProjectDraftShape): PackageDiffItem[] {
+function formatStatusText(status: ContentStatus): string {
+  if (status === 'published') return 'published（已发布·公开网站可见）';
+  if (status === 'archived') return 'archived（已归档·不对外公开）';
+  return 'draft（草稿·仅后台可见）';
+}
+
+function pushPublishStatusDiff(
+  push: ReturnType<typeof createDiffPush>,
+  existingStatus: ContentStatus,
+  existingPublishedAt: string | null | undefined,
+  nextStatus: ContentStatus
+) {
+  push('status', '发布控制', '发布状态', formatStatusText(existingStatus), formatStatusText(nextStatus));
+  if (existingStatus === 'published' && nextStatus === 'draft') {
+    push(
+      'published_at',
+      '发布控制',
+      '公开可见性',
+      existingPublishedAt ? `已发布（${existingPublishedAt}）` : '已发布（公开网站可见）',
+      '清空发布时间（内容会立即从公开网站下线）',
+      'clear'
+    );
+  } else if (existingStatus !== 'published' && nextStatus === 'published') {
+    push(
+      'published_at',
+      '发布控制',
+      '公开可见性',
+      existingStatus === 'archived' ? '已归档（不对外公开）' : '草稿（仅后台可见）',
+      '写入发布时间（保存后公开网站立即可见）',
+      'add'
+    );
+  } else if (existingStatus === 'published' && nextStatus === 'published') {
+    push(
+      'published_at',
+      '发布控制',
+      '公开可见性',
+      '已发布（公开网站可见）',
+      '已发布（公开网站可见）'
+    );
+  }
+}
+
+export function diffProjectWithExisting(
+  existing: ProjectRecord,
+  incoming: ProjectDraftShape,
+  targetStatus: ContentStatus = incoming.status
+): PackageDiffItem[] {
   const diffs: PackageDiffItem[] = [];
   const push = createDiffPush(diffs);
 
-  push('status', '共享配置', '包内状态', existing.status, incoming.status);
+  pushPublishStatusDiff(push, existing.status, existing.published_at, targetStatus);
   push('sort_order', '共享配置', '排序权重', existing.sort_order, incoming.sort_order);
   push('category', '共享配置', '主分类', existing.category, incoming.category);
   push('year', '共享配置', '年份', existing.year, incoming.year);
@@ -1224,11 +1271,15 @@ function formatFullSectionSummary(section: Article['content']['sections'][number
   return parts.length ? parts.join('\n') : '（空小节）';
 }
 
-export function diffArticleWithExisting(existing: ArticleRecord, incoming: ArticleDraftShape): PackageDiffItem[] {
+export function diffArticleWithExisting(
+  existing: ArticleRecord,
+  incoming: ArticleDraftShape,
+  targetStatus: ContentStatus = incoming.status
+): PackageDiffItem[] {
   const diffs: PackageDiffItem[] = [];
   const push = createDiffPush(diffs);
 
-  push('status', '共享配置', '包内状态', existing.status, incoming.status);
+  pushPublishStatusDiff(push, existing.status, existing.published_at, targetStatus);
   push('sort_order', '共享配置', '排序权重', existing.sort_order, incoming.sort_order);
   push('category_slug', '共享配置', '分类分组', existing.category_slug, incoming.category_slug);
   push('date', '共享配置', '发布日期', existing.date, incoming.date);

@@ -65,6 +65,11 @@ interface ImportAnalysis {
   existing: ExistingMatch;
   snapshotUpdatedAt: string | null;
   snapshotTranslationsUpdatedAt: string | null;
+  snapshotTranslations: Record<string, unknown>;
+}
+
+function formatVersionStamp(updatedAt: string | null, translationsUpdatedAt: string | null): string {
+  return translationsUpdatedAt ? `${updatedAt || '未知'} / 译文 ${translationsUpdatedAt}` : (updatedAt || '未知');
 }
 
 const OP_LABELS: Record<DiffOperation, string> = {
@@ -82,6 +87,8 @@ export function AdminContentImport() {
   const [rawJson, setRawJson] = useState('');
   const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
   const [confirmUpdateExisting, setConfirmUpdateExisting] = useState(false);
+  const [confirmOfflineUnpublish, setConfirmOfflineUnpublish] = useState(false);
+  const [targetStatusOverride, setTargetStatusOverride] = useState<'draft' | 'published' | null>(null);
   const [preserveMissingLanguages, setPreserveMissingLanguages] = useState(true);
   const [onlyChangedDiffs, setOnlyChangedDiffs] = useState(true);
   const [previewLang, setPreviewLang] = useState<ContentLanguage>('zh');
@@ -159,16 +166,25 @@ export function AdminContentImport() {
     return checkProjectLinks(effectiveDraft as ProjectDraftShape);
   }, [analysis, effectiveDraft]);
 
+  const plannedSaveStatus: 'draft' | 'published' = useMemo(() => {
+    if (targetStatusOverride) return targetStatusOverride;
+    if (!analysis) return 'draft';
+    const declared = analysis.parsed.patch.shared.status;
+    if (declared === 'published' || declared === 'draft') return declared;
+    if (analysis.existing.record?.status === 'published') return 'published';
+    return 'draft';
+  }, [analysis, targetStatusOverride]);
+
   const diffs = useMemo(() => {
     if (!analysis || !effectiveDraft) return [];
     if (analysis.parsed.kind === 'project' && analysis.existing.kind === 'project' && analysis.existing.record) {
-      return diffProjectWithExisting(analysis.existing.record, effectiveDraft as ProjectDraftShape);
+      return diffProjectWithExisting(analysis.existing.record, effectiveDraft as ProjectDraftShape, plannedSaveStatus);
     }
     if (analysis.parsed.kind === 'article' && analysis.existing.kind === 'article' && analysis.existing.record) {
-      return diffArticleWithExisting(analysis.existing.record, effectiveDraft as ArticleDraftShape);
+      return diffArticleWithExisting(analysis.existing.record, effectiveDraft as ArticleDraftShape, plannedSaveStatus);
     }
     return [];
-  }, [analysis, effectiveDraft]);
+  }, [analysis, effectiveDraft, plannedSaveStatus]);
 
   const diffSummary = useMemo(() => {
     const changed = diffs.filter(item => item.changed);
@@ -213,11 +229,14 @@ export function AdminContentImport() {
         existing,
         snapshotUpdatedAt: existing.record?.updated_at ?? null,
         snapshotTranslationsUpdatedAt: existing.record?.translations_updated_at ?? null,
+        snapshotTranslations: (existing.record?.translations ?? {}) as Record<string, unknown>,
       };
     }, {
       onSuccess: result => {
         setAnalysis(result);
         setConfirmUpdateExisting(false);
+        setConfirmOfflineUnpublish(false);
+        setTargetStatusOverride(null);
         setPreviewLang('zh');
       },
     });
@@ -247,6 +266,8 @@ export function AdminContentImport() {
     setConcurrencyConflict(null);
     setSavedDestination(null);
     setConfirmUpdateExisting(false);
+    setConfirmOfflineUnpublish(false);
+    setTargetStatusOverride(null);
     setRawJson(kind === 'project' ? SAMPLE_PROJECT_PACKAGE_JSON : SAMPLE_ARTICLE_PACKAGE_JSON);
   };
 
@@ -261,7 +282,37 @@ export function AdminContentImport() {
       return;
     }
 
+    if (existingRecord?.status === 'published' && targetStatus === 'draft' && !confirmOfflineUnpublish) {
+      setTargetStatusOverride('draft');
+      setFeedback({
+        type: 'error',
+        message: '当前记录处于「已发布」状态，若点击「更新并存为草稿」，内容会从公开网站下线。已将差异表切换为草稿目标状态，请勾选下线确认后再保存。',
+      });
+      return;
+    }
+
     setConcurrencyConflict(null);
+
+    const assertSnapshotMatchesLatest = (latestExisting: ProjectRecord | ArticleRecord | null, slug: string) => {
+      if (!existingRecord) return;
+      if (!latestExisting) {
+        throw new Error(`目标记录「${slug}」在你预览后已被删除或重命名，请重新解析内容包。`);
+      }
+      const translationsChanged =
+        (latestExisting.translations_updated_at ?? null) !== analysis.snapshotTranslationsUpdatedAt
+        || JSON.stringify(latestExisting.translations ?? {}) !== JSON.stringify(analysis.snapshotTranslations);
+      if (
+        latestExisting.id !== existingRecord.id
+        || latestExisting.updated_at !== analysis.snapshotUpdatedAt
+        || translationsChanged
+      ) {
+        setConcurrencyConflict({
+          expected: formatVersionStamp(analysis.snapshotUpdatedAt, analysis.snapshotTranslationsUpdatedAt),
+          actual: formatVersionStamp(latestExisting.updated_at, latestExisting.translations_updated_at ?? null),
+        });
+        throw new Error('检测到数据库记录或其翻译数据在你预览期间已被其他操作更新，为防止静默覆盖已取消保存。请点击「重新拉取最新记录并对比差异」后再确认更新。');
+      }
+    };
 
     await run('save', async () => {
       if (analysis.parsed.kind === 'project') {
@@ -274,31 +325,22 @@ export function AdminContentImport() {
             existing: { kind: 'project', record: latestExisting },
             snapshotUpdatedAt: latestExisting.updated_at,
             snapshotTranslationsUpdatedAt: latestExisting.translations_updated_at ?? null,
+            snapshotTranslations: (latestExisting.translations ?? {}) as Record<string, unknown>,
           } : prev);
           setConfirmUpdateExisting(false);
           throw new Error(`Slug「${draftToSave.slug}」在你预览期间已被其他操作创建，已取消直接新建，请核对最新差异并确认后再更新。`);
         }
 
         if (existingRecord) {
-          if (!latestExisting) {
-            throw new Error(`目标记录「${draftToSave.slug}」在你预览后已被删除或重命名，请重新解析内容包。`);
-          }
-          if (
-            latestExisting.id !== existingRecord.id
-            || latestExisting.updated_at !== analysis.snapshotUpdatedAt
-            || (latestExisting.translations_updated_at ?? null) !== analysis.snapshotTranslationsUpdatedAt
-          ) {
-            setConcurrencyConflict({
-              expected: analysis.snapshotUpdatedAt || '未知',
-              actual: latestExisting.updated_at,
-            });
-            throw new Error('检测到数据库记录在你预览期间已被其他操作更新，为防止静默覆盖已取消保存。请点击「重新拉取最新记录并对比差异」后再确认更新。');
-          }
+          assertSnapshotMatchesLatest(latestExisting, draftToSave.slug);
 
           const updated = await updateProject(existingRecord.id, {
             ...draftToSave,
             published_at: targetStatus === 'published' ? (existingRecord.published_at || new Date().toISOString()) : null,
-          }, { expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined });
+          }, {
+            expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined,
+            expectedTranslationsUpdatedAt: analysis.snapshotTranslationsUpdatedAt,
+          });
           return { kind: 'project' as const, record: updated };
         }
 
@@ -315,31 +357,22 @@ export function AdminContentImport() {
           existing: { kind: 'article', record: latestExisting },
           snapshotUpdatedAt: latestExisting.updated_at,
           snapshotTranslationsUpdatedAt: latestExisting.translations_updated_at ?? null,
+          snapshotTranslations: (latestExisting.translations ?? {}) as Record<string, unknown>,
         } : prev);
         setConfirmUpdateExisting(false);
         throw new Error(`Slug「${draftToSave.slug}」在你预览期间已被其他操作创建，已取消直接新建，请核对最新差异并确认后再更新。`);
       }
 
       if (existingRecord) {
-        if (!latestExisting) {
-          throw new Error(`目标记录「${draftToSave.slug}」在你预览后已被删除或重命名，请重新解析内容包。`);
-        }
-        if (
-          latestExisting.id !== existingRecord.id
-          || latestExisting.updated_at !== analysis.snapshotUpdatedAt
-          || (latestExisting.translations_updated_at ?? null) !== analysis.snapshotTranslationsUpdatedAt
-        ) {
-          setConcurrencyConflict({
-            expected: analysis.snapshotUpdatedAt || '未知',
-            actual: latestExisting.updated_at,
-          });
-          throw new Error('检测到数据库记录在你预览期间已被其他操作更新，为防止静默覆盖已取消保存。请点击「重新拉取最新记录并对比差异」后再确认更新。');
-        }
+        assertSnapshotMatchesLatest(latestExisting, draftToSave.slug);
 
         const updated = await updateArticle(existingRecord.id, {
           ...draftToSave,
           published_at: targetStatus === 'published' ? (existingRecord.published_at || new Date().toISOString()) : null,
-        }, { expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined });
+        }, {
+          expectedUpdatedAt: analysis.snapshotUpdatedAt ?? undefined,
+          expectedTranslationsUpdatedAt: analysis.snapshotTranslationsUpdatedAt,
+        });
         return { kind: 'article' as const, record: updated };
       }
 
@@ -351,6 +384,8 @@ export function AdminContentImport() {
         : '内容包已校验并保存为草稿！',
       onSuccess: saved => {
         setConfirmUpdateExisting(false);
+        setConfirmOfflineUnpublish(false);
+        setTargetStatusOverride(null);
         setConcurrencyConflict(null);
         setAnalysis(prev => prev ? {
           ...prev,
@@ -359,6 +394,7 @@ export function AdminContentImport() {
             : { kind: 'article', record: saved.record },
           snapshotUpdatedAt: saved.record.updated_at,
           snapshotTranslationsUpdatedAt: saved.record.translations_updated_at ?? null,
+          snapshotTranslations: (saved.record.translations ?? {}) as Record<string, unknown>,
         } : prev);
         setSavedDestination({
           kind: saved.kind,
@@ -629,17 +665,37 @@ export function AdminContentImport() {
                 <div>
                   <h2 className="admin-card-title">3. 现有记录更新差异 (Diff)</h2>
                   <p className="admin-card-description">
-                    共检测到 {diffSummary.changedCount} 项字段变动（新增 {diffSummary.addedCount} / 修改 {diffSummary.updatedCount} / 清空与移除 {diffSummary.clearedCount}），其余 {diffSummary.preservedCount} 项保留原值。
+                    当前差异按目标状态「{plannedSaveStatus === 'published' ? '已发布' : '草稿'}」计算：共 {diffSummary.changedCount} 项字段变动（新增 {diffSummary.addedCount} / 修改 {diffSummary.updatedCount} / 清空与移除 {diffSummary.clearedCount}），其余 {diffSummary.preservedCount} 项保留原值。
                   </p>
                 </div>
-                <label className="admin-editor-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={onlyChangedDiffs}
-                    onChange={event => setOnlyChangedDiffs(event.target.checked)}
-                  />
-                  <span>仅显示变更项</span>
-                </label>
+                <div className="admin-preview-controls">
+                  <div className="admin-preview-lang-group" role="group" aria-label="按目标保存状态预览差异">
+                    <button
+                      type="button"
+                      className={`admin-btn admin-btn-sm ${plannedSaveStatus === 'draft' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+                      aria-pressed={plannedSaveStatus === 'draft'}
+                      onClick={() => setTargetStatusOverride('draft')}
+                    >
+                      按存为草稿对比
+                    </button>
+                    <button
+                      type="button"
+                      className={`admin-btn admin-btn-sm ${plannedSaveStatus === 'published' ? 'admin-btn-primary' : 'admin-btn-secondary'}`}
+                      aria-pressed={plannedSaveStatus === 'published'}
+                      onClick={() => setTargetStatusOverride('published')}
+                    >
+                      按立即发布对比
+                    </button>
+                  </div>
+                  <label className="admin-editor-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={onlyChangedDiffs}
+                      onChange={event => setOnlyChangedDiffs(event.target.checked)}
+                    />
+                    <span>仅显示变更项</span>
+                  </label>
+                </div>
               </div>
               {visibleDiffs.length === 0 ? (
                 <p className="admin-label-desc">内容包与当前数据库记录相比没有字段差异（保持幂等，重复保存不会产生多余变动）。</p>
@@ -796,6 +852,54 @@ export function AdminContentImport() {
                 </li>
               ))}
             </ul>
+
+            <div className="admin-import-status-confirm" role="region" aria-label="保存后发布状态说明">
+              {existingRecord ? (
+                <>
+                  <div className="admin-import-status-summary">
+                    <strong>保存前最终发布状态确认（当前数据库状态：<ContentStatusBadge status={existingRecord.status} />）</strong>
+                    <ul>
+                      <li>
+                        点击「<strong>更新并存为草稿</strong>」→ 操作后发布状态为 <strong>草稿 (draft)</strong>，仅后台可见
+                        {existingRecord.status === 'published' && '（内容会从公开网站下线）'}
+                      </li>
+                      <li>
+                        点击「<strong>更新并立即发布</strong>」→ 操作后发布状态为 <strong>已发布 (published)</strong>，公开网站立即可见
+                      </li>
+                    </ul>
+                  </div>
+                  {existingRecord.status === 'published' && (
+                    <div className="admin-import-offline-warning" role="note" aria-label="下线风险提示">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <div>
+                        <strong>下线风险提示（已发布 → 草稿）</strong>
+                        <p>当前记录已公开发布。若选择「更新并存为草稿」，保存后发布状态会转为草稿并清空发布时间，内容将从公开网站下线。</p>
+                        <label className="admin-editor-checkbox" style={{ marginTop: '8px' }}>
+                          <input
+                            type="checkbox"
+                            checked={confirmOfflineUnpublish}
+                            onChange={event => {
+                              const checked = event.target.checked;
+                              setConfirmOfflineUnpublish(checked);
+                              if (checked) setTargetStatusOverride('draft');
+                            }}
+                          />
+                          <span>确认将已发布内容「{existingRecord.title}」转为草稿并从公开网站下线</span>
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="admin-import-status-summary">
+                  <strong>新建记录保存状态说明</strong>
+                  <ul>
+                    <li>点击「<strong>保存为草稿</strong>」→ 创建为 <strong>草稿 (draft)</strong>，仅后台可见，不影响公开网站</li>
+                    <li>点击「<strong>保存并立即发布</strong>」→ 创建为 <strong>已发布 (published)</strong>，立即在公开网站上线</li>
+                  </ul>
+                </div>
+              )}
+            </div>
 
             <div className="admin-import-actions" style={{ marginTop: '18px' }}>
               <button

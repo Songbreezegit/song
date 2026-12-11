@@ -2,6 +2,11 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { validateProjectInput } from '../lib/contentValidation';
 import { PROJECTS, type Project } from '../data/portfolioData';
 import {
+  applyOptimisticExpectation,
+  hasOptimisticExpectation,
+  type OptimisticVersionExpectation,
+} from './optimisticConcurrency';
+import {
   type ProjectRecord,
   type ContentStatus,
   projectRecordToUiModel,
@@ -111,9 +116,7 @@ export async function createProject(
   return data as ProjectRecord;
 }
 
-export interface UpdateProjectOptions {
-  expectedUpdatedAt?: string;
-}
+export type UpdateProjectOptions = OptimisticVersionExpectation;
 
 export async function updateProject(
   id: string,
@@ -142,26 +145,25 @@ export async function updateProject(
     payload.published_at = new Date().toISOString();
   }
 
+  const guarded = hasOptimisticExpectation(options);
   let query = supabase
     .from('projects')
     .update(payload)
     .eq('id', id);
 
-  if (options?.expectedUpdatedAt) {
-    query = query.eq('updated_at', options.expectedUpdatedAt);
-  }
+  query = applyOptimisticExpectation(query, options);
 
-  const { data, error } = options?.expectedUpdatedAt
+  const { data, error } = guarded
     ? await query.select().maybeSingle()
     : await query.select().single();
 
   if (error?.code === '23505') throw new Error('Slug 已存在，请更换其他 Slug。');
-  if (options?.expectedUpdatedAt && error?.code === 'PGRST116') {
-    throw new Error('目标记录在分析后已被其他操作修改，本次保存已中止以防静默覆盖，请刷新并重新比对差异。');
+  if (guarded && error?.code === 'PGRST116') {
+    throw new Error('目标记录或其翻译数据在分析后已被其他操作修改，本次保存已中止以防静默覆盖，请重新拉取最新记录并比对差异。');
   }
   if (error) throw error;
   if (!data) {
-    throw new Error('目标记录在分析后已被其他操作修改或删除，本次保存已中止以防静默覆盖，请刷新并重新比对差异。');
+    throw new Error('目标记录或其翻译数据在分析后已被其他操作修改或删除，本次保存已中止以防静默覆盖，请重新拉取最新记录并比对差异。');
   }
   return data as ProjectRecord;
 }

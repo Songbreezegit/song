@@ -199,6 +199,53 @@ it('keeps content distribution module compatible with multilingual projects', as
   });
 });
 
+it('rejects stale conditional update when only translations changed independently without changing updated_at', async () => {
+  await asRole('authenticated', admin, 'aal2', async () => {
+    const inserted = await db.query<{
+      id: string;
+      updated_at: string;
+      translations_updated_at: string | null;
+    }>(`
+      insert into public.projects (id, slug, title, status, translations)
+      values ('atomic-proj', 'atomic-proj', '并发锁项目', 'published', '{}'::jsonb)
+      returning id, updated_at::text as updated_at, translations_updated_at::text as translations_updated_at
+    `);
+    const snap = inserted.rows[0]!;
+    expect(snap.translations_updated_at).toBeNull();
+
+    // Concurrent process updates ONLY translations (updated_at intentionally untouched; trigger updates translations_updated_at).
+    const concurrent = await db.query<{
+      updated_at: string;
+      translations_updated_at: string | null;
+    }>(`
+      update public.projects
+      set translations = '{"en":{"title":"Concurrent Translation"}}'::jsonb
+      where id = $1
+      returning updated_at::text as updated_at, translations_updated_at::text as translations_updated_at
+    `, [snap.id]);
+    expect(concurrent.rows[0]!.updated_at).toBe(snap.updated_at);
+    expect(concurrent.rows[0]!.translations_updated_at).not.toBeNull();
+
+    // Stale conditional update guarding both updated_at and translations_updated_at matches 0 rows instead of overwriting.
+    const staleAttempt = await db.query<{ id: string }>(`
+      update public.projects
+      set title = 'Stale Overwrite Title',
+          translations = '{"en":{"title":"Old Package Translation"}}'::jsonb
+      where id = $1
+        and updated_at = $2::timestamptz
+        and translations_updated_at is not distinct from $3::timestamptz
+      returning id
+    `, [snap.id, snap.updated_at, snap.translations_updated_at]);
+    expect(staleAttempt.rows).toEqual([]);
+
+    const current = await db.query<{ title: string; en_title: string }>(
+      "select title, translations->'en'->>'title' as en_title from public.projects where id = 'atomic-proj'"
+    );
+    expect(current.rows[0]!.title).toBe('并发锁项目');
+    expect(current.rows[0]!.en_title).toBe('Concurrent Translation');
+  });
+});
+
 it('supports clean rollback and reapply without losing base content rows', async () => {
   await db.exec(m4Rollback);
   const cols = await db.query<{ count: number }>(

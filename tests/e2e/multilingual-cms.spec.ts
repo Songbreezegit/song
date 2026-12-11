@@ -731,3 +731,103 @@ test('Article detail modal reports accurate body language state for partial EN a
 
   expect(errors).toEqual([]);
 });
+
+test('Content import shows explicit post-save status, blocks silent unpublish without offline confirmation, and enforces atomic translation concurrency on PATCH', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = attachErrorWatchers(page);
+  const state = await fixture(page);
+  state.projects.push({
+    id: 'proj-publish-lock',
+    slug: 'stilldue',
+    title: 'StillDue',
+    subtitle: '原有中文副标题',
+    tagline: '原有中文定位',
+    category: 'android',
+    category_label: 'Android / Kotlin',
+    year: '2026',
+    featured: true,
+    description: '原有简介',
+    overview: '原有概览',
+    features: ['持续提醒'],
+    development_notes: '原有工程说明',
+    challenges_solutions: [],
+    tech_stack: ['Kotlin'],
+    github_url: '',
+    live_url: 'https://stilldue.songisle.xyz/',
+    cover_image: '',
+    image_theme: { bgColor: '#1E293B', accentColor: '#38BDF8', type: 'mobile' },
+    translations: {},
+    translations_updated_at: null,
+    status: 'published',
+    sort_order: 1,
+    published_at: '2026-12-01T00:00:00Z',
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+  });
+
+  await login(page);
+  await page.goto('/admin/import');
+  const jsonInput = page.locator('#content-package-json');
+
+  const patchJson = JSON.stringify({
+    schemaVersion: '1.0',
+    kind: 'project',
+    slug: 'stilldue',
+    zh: { subtitle: '新版本副标题' },
+  }, null, 2);
+  await jsonInput.fill(patchJson);
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+
+  // 1. Before clicking either action, user sees post-save publication statuses and published->draft offline warning
+  const statusRegion = page.getByRole('region', { name: '保存后发布状态说明' });
+  await expect(statusRegion).toContainText('更新并存为草稿');
+  await expect(statusRegion).toContainText('内容会从公开网站下线');
+  await expect(statusRegion).toContainText('更新并立即发布');
+  await expect(page.getByRole('note', { name: '下线风险提示' })).toContainText('内容将从公开网站下线');
+
+  // Switch Diff target status preview to match draft and verify Diff shows published -> draft & unpublish impact
+  await page.getByRole('group', { name: '按目标保存状态预览差异' }).getByRole('button', { name: '按存为草稿对比' }).click();
+  await expect(page.locator('.admin-import-diff-table')).toContainText('清空发布时间（内容会立即从公开网站下线）');
+
+  // 2. Simulate TOCTOU race where ONLY translations changed independently between GET pre-check and atomic PATCH
+  let triggerTranslationRace = false;
+  await page.route('https://backend-v1-test.supabase.co/rest/v1/projects*', async route => {
+    const req = route.request();
+    if (req.method() === 'PATCH' && triggerTranslationRace) {
+      triggerTranslationRace = false;
+      state.projects[0]!.translations = { ja: { title: '独立线程新增日文' } };
+      state.projects[0]!.translations_updated_at = '2026-12-11T12:30:00Z';
+      // Intentionally leave updated_at unchanged to prove atomic condition checks translations_updated_at!
+    }
+    await route.fallback();
+  });
+
+  await page.getByLabel(/确认更新已存在的「stilldue」记录/).check();
+
+  // Clicking "更新并存为草稿" without confirming offline unpublish must block & protect live status
+  await page.getByRole('button', { name: '更新并存为草稿' }).click();
+  await expect(page.getByRole('alert')).toContainText('下线');
+  expect(state.projects[0]?.status).toBe('published');
+
+  // Now arm TOCTOU translation race, confirm offline transition, and attempt draft save -> atomic PATCH rejects
+  triggerTranslationRace = true;
+  await page.getByLabel(/确认将已发布内容「StillDue」转为草稿并从公开网站下线/).check();
+  await page.getByRole('button', { name: '更新并存为草稿' }).click();
+  await expect(page.getByRole('alert')).toContainText('静默覆盖');
+  await expect(jsonInput).toHaveValue(patchJson);
+  expect(state.projects[0]?.status).toBe('published');
+  expect(state.projects[0]?.translations?.ja?.title).toBe('独立线程新增日文');
+
+  // Refresh latest snapshot -> now Diff reflects updated translations, confirm update + offline -> succeeds
+  await page.getByRole('button', { name: '解析并预览内容包' }).click();
+  await page.getByLabel(/确认更新已存在的「stilldue」记录/).check();
+  await page.getByLabel(/确认将已发布内容「StillDue」转为草稿并从公开网站下线/).check();
+  await page.screenshot({ path: path.join(screenshotDir, 'admin-import-offline-status-confirm.png'), fullPage: true });
+  await page.getByRole('button', { name: '更新并存为草稿' }).click();
+  await expect(page.getByRole('status')).toContainText('内容包已校验并保存为草稿');
+  expect(state.projects[0]?.status).toBe('draft');
+  expect(state.projects[0]?.published_at).toBeNull();
+  expect(state.projects[0]?.translations?.ja?.title).toBe('独立线程新增日文');
+
+  expect(errors).toEqual([]);
+});

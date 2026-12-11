@@ -505,6 +505,18 @@ describe('CMS M4 multilingual parsing, resolvers, completeness & packages', () =
       expect(diffs.find(d => d.key === 'zh.sections.0.heading')).toBeUndefined();
       expect(diffs.find(d => d.key === 'zh.sections.0.quote')).toBeUndefined();
       expect(diffs.find(d => d.key === 'en.excerpt')?.changed).toBe(true);
+
+      // Aligning Diff with planned targetStatus clearly flags published -> draft offline impact
+      const offlineDiff = diffArticleWithExisting(existingArticle, merged.draft, 'draft');
+      expect(offlineDiff.find(d => d.key === 'status')?.changed).toBe(true);
+      expect(offlineDiff.find(d => d.key === 'status')?.after).toContain('draft');
+      expect(offlineDiff.find(d => d.key === 'published_at')?.op).toBe('clear');
+      expect(offlineDiff.find(d => d.key === 'published_at')?.after).toContain('下线');
+
+      const draftBase: ArticleRecord = { ...existingArticle, status: 'draft', published_at: null };
+      const publishDiff = diffArticleWithExisting(draftBase, merged.draft, 'published');
+      expect(publishDiff.find(d => d.key === 'status')?.after).toContain('published');
+      expect(publishDiff.find(d => d.key === 'published_at')?.op).toBe('add');
     }
   });
 });

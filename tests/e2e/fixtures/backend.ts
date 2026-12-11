@@ -103,6 +103,8 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
     if (!['projects', 'articles', 'site_settings'].includes(table)) return respond([]);
     const key = table as 'projects' | 'articles' | 'site_settings';
     const matches = (row: Row) => [...url.searchParams].every(([field, filter]) => {
+      if (filter === 'is.null') return row[field] === null || row[field] === undefined;
+      if (filter === 'not.is.null') return row[field] !== null && row[field] !== undefined;
       if (filter.startsWith('eq.')) return String(row[field]) === filter.slice(3);
       if (filter.startsWith('neq.')) return String(row[field]) !== filter.slice(4);
       return true;
@@ -113,8 +115,13 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
       return respond(rows);
     }
     const methodTs = new Date().toISOString();
-    const syncMultilingualMeta = (row: Row) => {
+    const syncMultilingualMeta = (row: Row, prevRow?: Row) => {
       if (key === 'site_settings') return row;
+      const translations = row.translations ?? {};
+      const hasTranslations = Object.keys(translations).length > 0;
+      const translationsChanged = prevRow
+        ? JSON.stringify(prevRow.translations ?? {}) !== JSON.stringify(translations)
+        : hasTranslations;
       const translation_meta = Object.fromEntries((['zh', 'en', 'ja'] as const).map(lang => {
         const res = key === 'projects'
           ? evaluateProjectLanguageCompleteness(row as never, lang)
@@ -127,9 +134,13 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
       }));
       return {
         ...row,
-        translations: row.translations ?? {},
+        translations,
         translation_meta,
-        translations_updated_at: methodTs,
+        translations_updated_at: !hasTranslations
+          ? null
+          : translationsChanged
+            ? methodTs
+            : (prevRow?.translations_updated_at ?? methodTs),
       };
     };
     const body = request.postDataJSON();
@@ -140,14 +151,15 @@ export async function fixture(page: Page, role: 'admin' | 'member' = 'admin') {
     if (method === 'PATCH') {
       const row = state[key].find(matches);
       if (!row) {
-        if (request.headers().accept?.includes('vnd.pgrst.object')) return respond(null);
-        return respond({ message: 'Not found' }, 404);
+        if (request.headers().accept?.includes('vnd.pgrst.object')) return respond(null, 200);
+        return respond([], 200);
       }
+      const prevSnapshot = structuredClone(row);
       const next = { ...row, ...body };
       if (key !== 'site_settings' && next.slug && state[key].some(r => r.id !== row.id && r.slug === next.slug)) {
         return respond({ code: '23505', message: `duplicate key value violates unique constraint "${key}_slug_key"` }, 409);
       }
-      Object.assign(row, syncMultilingualMeta({ ...next, updated_at: methodTs }));
+      Object.assign(row, syncMultilingualMeta({ ...next, updated_at: methodTs }, prevSnapshot));
       return respond(row);
     }
     const record = Array.isArray(body) ? body[0] : body;
