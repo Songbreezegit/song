@@ -15,5 +15,8 @@
   "readAria": "Read: {title}",
   "readNote": "Read the note",
   "allCategory": "All",
-  "fallbackNotice": "This note is currently available in Chinese only."
+  "fallbackNotice": "This note is currently available in Chinese only.",
+  "fallbackBodyChineseNotice": "The body of this note is currently displayed in Chinese.",
+  "fallbackBodyEnglishNotice": "Displaying the English version of this note.",
+  "fallbackPartialBodyNotice": "Part of this note's body falls back to the original Chinese version."
 }

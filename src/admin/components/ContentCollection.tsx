@@ -34,12 +34,13 @@ interface ContentCollectionProps<T extends ContentItem> {
   getCategory?: (record: T) => string;
   getCategoryLabel?: (record: T) => string;
   renderLeading?: (record: T) => ReactNode;
+  extraActions?: ReactNode;
   detailColumn: { label: string; render: (record: T) => ReactNode };
 }
 
 export function ContentCollection<T extends ContentItem>({ label, description, icon: Icon, basePath,
   records, loading, error, feedback, pendingKey, onReload, onStatusChange, onDelete,
-  getSearchText, getCategory = record => record.category, getCategoryLabel = record => record.category, renderLeading, detailColumn }: ContentCollectionProps<T>) {
+  getSearchText, getCategory = record => record.category, getCategoryLabel = record => record.category, renderLeading, extraActions, detailColumn }: ContentCollectionProps<T>) {
   const view = useCollectionView(records.map(record => ({
     key: record.id, title: record.title, searchText: getSearchText(record), category: getCategory(record),
     status: record.status, updatedAt: record.updated_at, order: record.sort_order, record,
@@ -55,6 +56,7 @@ export function ContentCollection<T extends ContentItem>({ label, description, i
     <AdminPageHeader eyebrow="内容管理" title={`${label}工作区`} description={description} actions={<>
       <button onClick={onReload} className="admin-btn admin-btn-secondary" title="刷新" aria-label={`刷新${label}`}
         disabled={loading || busy}><RefreshCw size={15} className={loading ? 'admin-spinner' : ''} />刷新</button>
+      {extraActions}
       <Link to={`${basePath}/new`} state={navigationState} className="admin-btn admin-btn-primary"><Plus size={16} />新建{label}</Link>
     </>} />
     <AdminFeedback feedback={feedback} />

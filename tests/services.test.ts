@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const backend = vi.hoisted(() => {
   const query: Record<string, ReturnType<typeof vi.fn>> = {};
-  for (const method of ['select', 'eq', 'order', 'neq', 'insert', 'update', 'delete', 'upsert']) query[method] = vi.fn(() => query);
+  for (const method of ['select', 'eq', 'is', 'order', 'neq', 'insert', 'update', 'delete', 'upsert']) query[method] = vi.fn(() => query);
   query.then = vi.fn();
   query.maybeSingle = vi.fn();
   query.single = vi.fn();
@@ -14,8 +14,8 @@ vi.mock('../src/lib/supabase', () => ({
   supabase: { from: backend.from, storage: { from: () => backend.storage } },
 }));
 
-import { fetchPublishedProjects, createProject } from '../src/services/projectService';
-import { fetchPublishedArticles } from '../src/services/articleService';
+import { fetchPublishedProjects, createProject, updateProject } from '../src/services/projectService';
+import { fetchPublishedArticles, updateArticle } from '../src/services/articleService';
 import { fetchSiteSettings } from '../src/services/siteService';
 import { verifyAdmin } from '../src/services/adminService';
 import { uploadMedia, listMedia } from '../src/services/mediaService';
@@ -104,5 +104,28 @@ describe('media validation and listing', () => {
     const files = await listMedia();
     expect(files).toHaveLength(101);
     expect(files[100].path).toBe('projects/nested/last.png');
+  });
+});
+
+describe('optimistic concurrency guard for content updates', () => {
+  it('blocks updateProject and updateArticle when expectedUpdatedAt or expectedTranslationsUpdatedAt does not match live row', async () => {
+    backend.query.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    await expect(
+      updateProject('proj-1', { title: 'Updated' }, {
+        expectedUpdatedAt: '2026-12-01T00:00:00Z',
+        expectedTranslationsUpdatedAt: '2026-12-02T00:00:00Z',
+      })
+    ).rejects.toThrow('静默覆盖');
+    expect(backend.query.eq).toHaveBeenCalledWith('updated_at', '2026-12-01T00:00:00Z');
+    expect(backend.query.eq).toHaveBeenCalledWith('translations_updated_at', '2026-12-02T00:00:00Z');
+
+    backend.query.maybeSingle.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116' } });
+    await expect(
+      updateArticle('art-1', { title: 'Updated' }, {
+        expectedUpdatedAt: '2026-12-01T00:00:00Z',
+        expectedTranslationsUpdatedAt: null,
+      })
+    ).rejects.toThrow('静默覆盖');
+    expect(backend.query.is).toHaveBeenCalledWith('translations_updated_at', null);
   });
 });

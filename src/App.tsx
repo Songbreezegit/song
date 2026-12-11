@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/sections/HeroSection';
@@ -9,7 +9,7 @@ import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/Footer';
 import { DetailModal } from './components/DetailModal';
 import { SiteLoader } from './components/SiteLoader';
-import { type Project, type Article } from './data/portfolioData';
+import { type Project, type Article, resolveProject, resolveArticle } from './data/portfolioData';
 import { useProjects } from './hooks/useProjects';
 import { useArticles } from './hooks/useArticles';
 import { useSiteSettings } from './hooks/useSiteSettings';
@@ -41,6 +41,10 @@ export function App() {
   const detailItem = detailLoading || detailError ? null : isProject
     ? projects.find(p => p.slug === projectSlug) ?? null
     : articles.find(a => a.slug === noteSlug) ?? null;
+  const resolvedDetailItem = useMemo(() => {
+    if (!detailItem) return null;
+    return 'features' in detailItem ? resolveProject(detailItem, language) : resolveArticle(detailItem, language);
+  }, [detailItem, language]);
   usePublicAnalytics({
     section: section || 'home',
     pageReady: ready,
@@ -87,7 +91,7 @@ export function App() {
 
   return (
     <ThemeProvider>
-      <SeoHead language={language} section={section || activeSection} detailItem={detailItem} />
+      <SeoHead language={language} section={section || activeSection} detailItem={resolvedDetailItem} />
       <div className={`site ${ready ? 'is-ready' : 'is-entering'}`}>
         <SiteLoader onReady={onReady} />
         <a className="skip-link" href="#main">

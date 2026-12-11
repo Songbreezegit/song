@@ -23,6 +23,7 @@ export function AdminLayout() {
   const closeMenu = () => setMobileNavOpen(false);
   const parent = location.pathname.startsWith('/admin/projects/') ? { path: '/admin/projects', title: '项目管理' }
     : location.pathname.startsWith('/admin/articles/') ? { path: '/admin/articles', title: '文章管理' }
+    : location.pathname === '/admin/import' ? (new URLSearchParams(location.search).get('kind') === 'article' ? { path: '/admin/articles', title: '文章管理' } : { path: '/admin/projects', title: '项目管理' })
     : location.pathname.startsWith('/admin/distribution/posts/') ? { path: '/admin/distribution/posts', title: '分发内容库' }
     : location.pathname.startsWith('/admin/distribution/accounts/') ? { path: '/admin/distribution/accounts', title: '矩阵账号' } : null;
   const navigation = adminRoutes.filter(item => item.navigation);
@@ -108,7 +109,7 @@ export function AdminLayout() {
             <span className="admin-topbar-title" aria-current="page">{getAdminPageTitle(location.pathname)}</span>
           </div></div>}
           <main id="admin-content" className="admin-content" tabIndex={-1}>
-            {idleRemaining !== null && <div className="admin-alert admin-alert-info" role="alert">将在 {Math.ceil(idleRemaining / 1000)} 秒后因闲置退出。请及时保存未提交的内容；继续操作可延长会话。</div>}
+            {idleRemaining !== null && <div className="admin-alert admin-alert-info admin-idle-alert" role="alert">将在 {Math.ceil(idleRemaining / 1000)} 秒后因闲置退出。请及时保存未提交的内容；继续操作可延长会话。</div>}
             <AdminFeedback feedback={feedback} />
             <AdminErrorBoundary key={location.pathname}><Suspense fallback={<AdminLoading />}><Outlet /></Suspense></AdminErrorBoundary>
           </main>
