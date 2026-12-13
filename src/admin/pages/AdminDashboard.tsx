@@ -24,16 +24,19 @@ export function AdminDashboard() {
 
   return <div className="admin-dashboard">
     <AdminPageHeader title="网站仪表盘" actions={<>
+      <select className="admin-select admin-analytics-range" aria-label="统计时段" value={days} onChange={event => setDays(Number(event.target.value))}>
+        {[7, 30, 90].map(range => <option key={range} value={range}>最近 {range} 天</option>)}
+      </select>
       <button type="button" onClick={refresh} disabled={content.loading || analytics.loading} className="admin-btn admin-btn-secondary" aria-label="刷新仪表盘"><RefreshCw size={16} />刷新</button>
       <Link to="/admin/articles?status=draft" className="admin-btn admin-btn-primary"><FileEdit size={16} />继续草稿</Link>
     </>} />
     <AdminQueryError error={content.error} onRetry={content.reload} />
     <AdminQueryError error={analytics.error} onRetry={analytics.reload} />
     <div className="admin-analytics-grid">
-      <AnalyticsMetrics data={stats} pending={analytics.loading || (rangePending && !analytics.error)} days={days} onDays={setDays} />
+      <AnalyticsMetrics data={stats} pending={analytics.loading || (rangePending && !analytics.error)} />
       <section className="admin-analytics-inventory" aria-label="内容概况">
         {[{ label: '项目', key: 'projects' as const }, { label: '文章', key: 'articles' as const }].map(({ label, key }) =>
-          <div key={key} className={`admin-inventory-tile is-${key}`}>
+          <div key={key} className={`admin-card admin-inventory-tile is-${key}`}>
             <Link to={`/admin/${key}`} className="admin-inventory-link">
               <span>{label}总数</span>
               <strong className="admin-stat-value">{contentCount(content.data[key].total)}</strong>
@@ -50,8 +53,31 @@ export function AdminDashboard() {
     </div>
     <div className={stats ? 'admin-dashboard-content' : ''}>
       {stats && <AnalyticsTrend daily={stats.daily} />}
-      <section className="admin-card admin-recent-card"><div className="admin-card-header"><h2 className="admin-card-title">最近更新</h2><Link to="/admin/projects" className="admin-btn admin-btn-secondary admin-btn-sm">管理内容<ArrowRight size={14} /></Link></div>
-      {content.loading ? <div className="admin-loading-content"><div className="admin-spinner" />正在加载内容...</div> : content.error ? null : content.data.recentItems.length === 0 ? <div className="admin-empty-state"><div className="admin-empty-icon"><FileEdit size={26} /></div><h3>暂无内容</h3><Link to="/admin/articles/new" className="admin-btn admin-btn-secondary"><Plus size={15} />开始写文章</Link></div> : <div className="admin-recent-list">{content.data.recentItems.map(item => <Link className="admin-recent-item" key={`${item.type}-${item.id}`} to={`/admin/${item.type === 'project' ? 'projects' : 'articles'}/${item.id}`}><span className={`admin-content-icon ${item.type === 'article' ? 'is-article' : ''}`}>{item.type === 'project' ? <FolderGit2 size={20} /> : <FileText size={20} />}</span><span className="admin-recent-copy"><strong>{item.title || '未命名内容'}</strong><span>{item.type === 'project' ? '项目' : '文章'}<span aria-hidden="true"> · </span><Clock size={12} />{new Date(item.updated_at).toLocaleDateString('zh-CN')}</span></span><ContentStatusBadge status={item.status} /><ArrowRight size={16} /></Link>)}</div>}
+      <section className="admin-card admin-recent-card">
+        <div className="admin-card-header">
+          <h2 className="admin-card-title">最近更新</h2>
+          <Link to="/admin/projects" className="admin-btn admin-btn-secondary admin-btn-sm">管理内容<ArrowRight size={14} /></Link>
+        </div>
+        {content.loading ? <div className="admin-loading-content"><div className="admin-spinner" />正在加载内容...</div>
+          : content.error ? null
+          : content.data.recentItems.length === 0 ? <div className="admin-empty-state">
+            <div className="admin-empty-icon"><FileEdit size={26} /></div>
+            <h3>暂无内容</h3>
+            <Link to="/admin/articles/new" className="admin-btn admin-btn-secondary"><Plus size={15} />开始写文章</Link>
+          </div>
+          : <div className="admin-recent-list">
+            {content.data.recentItems.map(item => <Link className="admin-recent-item" key={`${item.type}-${item.id}`}
+              to={`/admin/${item.type === 'project' ? 'projects' : 'articles'}/${item.id}`} title={item.title || '未命名内容'}>
+              <span className={`admin-content-icon ${item.type === 'article' ? 'is-article' : ''}`}>
+                {item.type === 'project' ? <FolderGit2 size={17} /> : <FileText size={17} />}
+              </span>
+              <span className="admin-recent-copy">
+                <strong>{item.title || '未命名内容'}</strong>
+                <span>{item.type === 'project' ? '项目' : '文章'}<span aria-hidden="true"> · </span><Clock size={12} />{new Date(item.updated_at).toLocaleDateString('zh-CN')}</span>
+              </span>
+              <ContentStatusBadge status={item.status} />
+            </Link>)}
+          </div>}
       </section>
     </div>
     {stats && <AnalyticsContentTable key={days} articles={stats.articles} projects={stats.projects} days={days} />}

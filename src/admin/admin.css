@@ -455,9 +455,7 @@
 .admin-chart-legend .is-views i { background: var(--admin-chart-views); }
 .admin-chart-legend .is-articles i, .admin-analytics-distribution-values .is-articles i { background: var(--admin-chart-articles); }
 .admin-chart-legend .is-projects i, .admin-analytics-distribution-values .is-projects i { background: var(--admin-chart-projects); }
-.admin-analytics-chart { width: 100%; height: auto; display: block; overflow: visible; }
 .admin-chart-grid { stroke: var(--admin-border); stroke-dasharray: 3 4; stroke-width: 1; }
-.admin-chart-tick { fill: var(--admin-text-secondary); font-family: inherit; font-size: 12px; }
 .admin-chart-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .admin-chart-line.is-views { stroke: var(--admin-chart-views); }
 .admin-chart-line.is-articles { stroke: var(--admin-chart-articles); }
@@ -468,7 +466,7 @@
 .admin-analytics-daily .admin-table-container { margin-top: 12px; max-height: 260px; overflow: auto; }
 .admin-analytics-donut { position: relative; }
 .admin-analytics-donut svg { width: 100%; height: 100%; }
-.admin-analytics-donut circle { fill: none; stroke-width: 24; }
+.admin-analytics-donut circle { fill: none; stroke-width: 17; }
 .admin-donut-base { stroke: var(--admin-surface-subtle); }
 .admin-donut-projects { stroke: var(--admin-chart-projects); }
 .admin-donut-articles { stroke: var(--admin-chart-articles); }
