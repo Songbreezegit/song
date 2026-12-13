@@ -7,11 +7,10 @@ export function useDistributionCollection<T extends CollectionViewItem & { stage
   const stage = stages.includes(params.get('stage') || '') ? params.get('stage')! : '';
   const project = params.get('project') || '';
   const view = useCollectionView(items.filter(item => (!stage || item.stage === stage) && (!project || item.projectId === project)));
-  const setFilter = (name: 'stage' | 'project', value: string) => setParams(previous => {
-    const next = new URLSearchParams(previous);
+  const setFilter = (name: 'stage' | 'project', value: string) => view.updateSearch(next => {
     if (value) next.set(name, value); else next.delete(name);
-    next.delete('page'); return next;
-  }, { replace: true });
+    next.delete('page');
+  });
   const clearFilters = () => setParams({}, { replace: true });
   return { ...view, stage, project, setFilter, clearFilters, hasFilters: view.hasFilters || Boolean(stage || project) };
 }

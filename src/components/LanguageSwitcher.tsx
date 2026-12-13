@@ -42,7 +42,7 @@ export function LanguageSwitcher({
       role="group"
       aria-label="Language switcher"
     >
-      {SUPPORTED_LANGUAGES.map((lang, idx) => {
+      {SUPPORTED_LANGUAGES.map(lang => {
         const meta = LANGUAGE_METAS[lang];
         const isActive = language === lang;
         return (
@@ -56,11 +56,6 @@ export function LanguageSwitcher({
             >
               {meta.short}
             </button>
-            {idx < SUPPORTED_LANGUAGES.length - 1 && (
-              <span className="lang-sep" aria-hidden="true">
-                /
-              </span>
-            )}
           </span>
         );
       })}

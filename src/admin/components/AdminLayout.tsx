@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, ExternalLink, Menu, X, ChevronRight } from 'lucide-react';
+import { LogOut, ExternalLink, Menu, X } from 'lucide-react';
 import { Asset } from '../../components/Asset';
 import { useAdminAuth } from '../auth/useAdminAuth';
-import { adminRoutes, ADMIN_LOGIN, getAdminPageTitle } from '../routes';
+import { adminRoutes, ADMIN_LOGIN } from '../routes';
 import { useAdminAction } from '../hooks/useAdminAction';
 import { AdminFeedback } from './AdminFeedback';
 import { AdminErrorBoundary } from './AdminErrorBoundary';
@@ -21,11 +21,23 @@ export function AdminLayout() {
   const { run, pendingKey, feedback } = useAdminAction('退出登录失败，请重试。');
   const handleLogout = () => run('logout', logout, { onSuccess: () => navigate(ADMIN_LOGIN, { replace: true }) });
   const closeMenu = () => setMobileNavOpen(false);
-  const parent = location.pathname.startsWith('/admin/projects/') ? { path: '/admin/projects', title: '项目管理' }
-    : location.pathname.startsWith('/admin/articles/') ? { path: '/admin/articles', title: '文章管理' }
-    : location.pathname.startsWith('/admin/distribution/posts/') ? { path: '/admin/distribution/posts', title: '分发内容库' }
-    : location.pathname.startsWith('/admin/distribution/accounts/') ? { path: '/admin/distribution/accounts', title: '矩阵账号' } : null;
-  const navigation = adminRoutes.filter(item => item.navigation);
+  const navigation = <nav className="admin-nav" aria-label="后台导航">
+    {adminRoutes.map(({ path, navigation }) => {
+      if (!navigation) return null;
+      const { icon: Icon, label } = navigation;
+      return <NavLink key={path} to={`/admin/${path}`} onClick={closeMenu} className="admin-nav-item">
+        <Icon size={17} aria-hidden="true" />{label}
+      </NavLink>;
+    })}
+  </nav>;
+  const actions = <div className="admin-account-actions">
+    <a href="/" target="_blank" rel="noreferrer" title="查看前台网站" aria-label="查看前台网站">
+      <ExternalLink size={18} /><span>查看前台网站</span>
+    </a>
+    <button type="button" onClick={handleLogout} disabled={Boolean(pendingKey)} title="退出登录" aria-label="退出登录">
+      <LogOut size={18} /><span>退出登录</span>
+    </button>
+  </div>;
 
   useEffect(() => {
     if (!mobileNavOpen) {
@@ -66,16 +78,13 @@ export function AdminLayout() {
           <button ref={menuButton} type="button" className="admin-btn admin-btn-secondary admin-btn-sm mobile-menu-toggle"
             onClick={() => setMobileNavOpen(true)} aria-label="切换菜单" aria-expanded={mobileNavOpen} aria-controls="admin-sidebar"><Menu size={18} /></button>
           <Link to="/admin/dashboard" className="admin-shell-brand" aria-label="SONG ISLE 后台主页">
-            <Asset name="home-logo-wordmark" className="admin-shell-logo" eager /><span>内容工作台</span>
+            <Asset name="home-logo-wordmark" className="admin-shell-logo" eager />
           </Link>
         </div>
-        <nav className="admin-top-nav" aria-label="后台页面导航">
-          {navigation.map(item => <NavLink key={item.path} to={`/admin/${item.path}`}
-            className={({ isActive }) => `admin-top-nav-item${isActive ? ' active' : ''}`}>{item.navigation!.label}</NavLink>)}
-        </nav>
+        {navigation}
         <div className="admin-topbar-right">
           <AdminThemeToggle />
-          <a href="/" target="_blank" rel="noreferrer" className="admin-header-icon" aria-label="查看前台网站" title="查看前台网站"><ExternalLink size={17} /></a>
+          {actions}
           <span className="admin-user-avatar" aria-label={user?.email || '管理员'} title={user?.email || '管理员'}>{(user?.email || 'S').slice(0, 1).toUpperCase()}</span>
         </div>
       </header>
@@ -83,30 +92,13 @@ export function AdminLayout() {
         {mobileNavOpen && <button type="button" className="admin-sidebar-backdrop" onClick={closeMenu} aria-label="关闭导航遮罩" />}
         <aside ref={sidebar} id="admin-sidebar" className={`admin-sidebar ${mobileNavOpen ? 'open' : ''}`}>
           <div className="admin-sidebar-brand">
-            <NavLink to="/admin/dashboard" onClick={closeMenu}><Asset name="home-logo-wordmark" className="admin-shell-logo" eager /><span className="admin-brand-caption">内容工作台</span></NavLink>
+            <NavLink to="/admin/dashboard" aria-label="SONG ISLE 后台主页" onClick={closeMenu}><Asset name="home-logo-wordmark" className="admin-shell-logo" eager /></NavLink>
             <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm mobile-menu-toggle" onClick={closeMenu} aria-label="关闭菜单"><X size={16} /></button>
           </div>
-          <nav className="admin-nav" aria-label="后台导航">
-            <span className="admin-nav-caption">内容工作台</span>
-            {navigation.map(item => {
-              const Icon = item.navigation!.icon;
-              return <NavLink key={item.path} to={`/admin/${item.path}`} title={item.navigation!.label} aria-label={item.navigation!.label}
-                className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''}`} onClick={closeMenu}>
-                <Icon size={19} aria-hidden="true" /><span>{item.navigation!.label}</span>
-              </NavLink>;
-            })}
-          </nav>
-          <div className="admin-sidebar-footer">
-            <a href="/" target="_blank" rel="noreferrer" className="admin-sidebar-action" title="查看前台网站" aria-label="查看前台网站"><ExternalLink size={17} /><span>查看前台网站</span></a>
-            <button type="button" onClick={handleLogout} disabled={Boolean(pendingKey)} className="admin-sidebar-action" title="退出登录" aria-label="退出登录"><LogOut size={17} /><span>退出登录</span></button>
-          </div>
+          {navigation}
+          {actions}
         </aside>
         <div className="admin-main" inert={mobileNavOpen ? true : undefined}>
-          {parent && <div className="admin-panel-breadcrumb"><div className="admin-breadcrumb">
-            <span className="admin-breadcrumb-root">工作台</span><ChevronRight size={12} className="admin-breadcrumb-root" />
-            <Link to={parent.path}>{parent.title}</Link><ChevronRight size={12} />
-            <span className="admin-topbar-title" aria-current="page">{getAdminPageTitle(location.pathname)}</span>
-          </div></div>}
           <main id="admin-content" className="admin-content" tabIndex={-1}>
             {idleRemaining !== null && <div className="admin-alert admin-alert-info" role="alert">将在 {Math.ceil(idleRemaining / 1000)} 秒后因闲置退出。请及时保存未提交的内容；继续操作可延长会话。</div>}
             <AdminFeedback feedback={feedback} />

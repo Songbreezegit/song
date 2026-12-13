@@ -55,7 +55,6 @@ function PublishCalendarPage({ history }: { history: boolean }) {
   return <div className="distribution-workspace publish-workspace">
     <DistributionTabs />
     <AdminPageHeader title={history ? '发布历史' : '发布日历'}
-      description={history ? '按计划时间查找任务，查看人工报告和每次变更。' : '安排平台稿的人工发布时间，跟进待处理任务。'}
       actions={!history && <Link className="admin-btn admin-btn-primary" state={{ returnTo }}
         to={newPublishTaskPath({ date: date.toString(), tz: zone })}><CalendarPlus size={16} />新建发布任务</Link>} />
 
@@ -169,7 +168,7 @@ function PublishCalendarResults({ state, history, returnTo, select }: {
         </section>
       </div>}
     {query.data.hasMore && <div className="publish-more">
-      <p className="distribution-secondary">已加载 {rows.length} 项，继续加载可查看同一范围内的其他任务。</p>
+      <p className="distribution-secondary">已加载 {rows.length} 项</p>
       <button type="button" className="admin-btn admin-btn-secondary" disabled={Boolean(more.pendingKey)} onClick={loadMore}>加载更多任务</button>
       <AdminFeedback feedback={more.feedback} />
     </div>}

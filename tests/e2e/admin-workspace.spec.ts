@@ -311,7 +311,17 @@ test('content workspace review screenshots show populated pages on desktop and m
     const screenshot = await page.screenshot({ path: `test-results/admin-workspace-${destination.name}-desktop.png`, fullPage: true, animations: 'disabled' });
     await testInfo.attach(`${destination.name}-desktop`, { body: screenshot, contentType: 'image/png' });
   }
-  await page.setViewportSize({ width: 390, height: 844 });
+  for (const section of ['projects', 'articles']) {
+    await page.goto(`/admin/${section}`);
+    const table = page.locator('.admin-content-table-container');
+    await expect(table.locator('.admin-row-actions').first()).toBeVisible();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await table.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+      await expect(table.locator('.admin-row-actions').first().getByRole('button', { name: /^删除/ })).toBeInViewport({ ratio: 1 });
+    }
+    await page.screenshot({ path: `test-results/admin-workspace-${section}-mobile.png`, fullPage: true, animations: 'disabled' });
+  }
   await page.goto('/admin/articles/review-article');
   await expect(page.locator('#article-title')).toHaveValue('让内容管理更顺手');
   const mobileScreenshot = await page.screenshot({ path: 'test-results/admin-workspace-article-editor-mobile.png', fullPage: true, animations: 'disabled' });
@@ -360,6 +370,15 @@ for (const kind of ['projects', 'articles'] as const) {
       await expect(page).toHaveURL(/dashboard$/);
       await page.goto(`/admin/${kind}/keyboard-save`);
       await expect(page.locator(`#${prefix}-status`)).toHaveValue(status);
+      if (status === 'published') {
+        const slug = page.locator(`#${prefix}-slug`);
+        const warning = page.getByText('保存后原链接将失效。');
+        await expect(warning).toHaveCount(0);
+        await slug.fill('new-record');
+        await expect(warning).toBeVisible();
+        await slug.fill('keyboard-record');
+        await expect(warning).toHaveCount(0);
+      }
       await page.locator(`#${prefix}-title`).fill(`Keyboard saved ${status}`);
       const response = page.waitForResponse(response => response.request().method() === 'PATCH' && new URL(response.url()).pathname.endsWith(`/${kind}`));
       await page.locator(`#${prefix}-title`).press('Enter');

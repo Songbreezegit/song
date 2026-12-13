@@ -144,7 +144,7 @@ function PublishTaskPage({ id }: { id: string }) {
   return <div className="distribution-workspace publish-workspace">
     <DistributionTabs />
     {action.blockedNavigation && <DistributionLeaveDialog {...action.blockedNavigation} isDirty={Boolean(form)} saving={action.saving} />}
-    <AdminPageHeader title={task.title} description={platformLabels[task.platform] + ' · ' + task.account_name + ' · 稿件 v' + task.variant_version}
+    <AdminPageHeader title={task.title} meta={platformLabels[task.platform] + ' · ' + task.account_name + ' · 稿件 v' + task.variant_version}
       actions={<>
         <Link to={returnTo} className="admin-btn admin-btn-secondary">返回任务列表</Link>
         <button type="button" className="admin-btn admin-btn-secondary" disabled={query.loading || action.saving} onClick={refresh}>重新读取任务</button>

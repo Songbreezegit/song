@@ -101,13 +101,6 @@ export function Navbar({ activeSection }: { activeSection: string }) {
           >
             <LogIn size={17} aria-hidden="true" />
           </Link>
-          <Link
-            className="header-note"
-            to={`/${language}/about`}
-            onClick={() => handleNavClick('about')}
-          >
-            {t('nav.stayCurious')}
-          </Link>
           <button
             ref={toggle}
             className="icon-button menu-toggle"
