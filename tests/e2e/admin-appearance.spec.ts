@@ -3,6 +3,26 @@ import { fixture, login } from './fixtures/backend';
 import { createProjectDraft } from '../../src/admin/features/projects/projectForm';
 import { createArticleDraft } from '../../src/admin/features/articles/articleForm';
 
+test('login fits the viewport and preserves the password controls in both themes', async ({ page }) => {
+  await fixture(page);
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/admin/login');
+  await expect(page.getByRole('heading', { name: '后台登录' })).toBeVisible();
+  for (const width of [1366, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
+    for (const theme of ['light', 'dark']) {
+      if (await page.locator('html').evaluate(root => root.classList.contains('dark')) !== (theme === 'dark')) {
+        await page.locator('.admin-theme-toggle').click();
+      }
+      await expect(page.getByRole('button', { name: '显示密码' })).toBeInViewport();
+      await expect(page.getByRole('button', { name: '进入后台' })).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: `test-results/admin-login-${width}-${theme}.png`, animations: 'disabled' });
+    }
+  }
+});
+
 test('populated analytics dashboard reference, desktop and mobile appearance evidence', async ({ page }, info) => {
   const runtimeErrors: string[] = [];
   const consoleErrors: string[] = [];
@@ -20,7 +40,7 @@ test('populated analytics dashboard reference, desktop and mobile appearance evi
   await login(page);
   await expect(page.getByTestId('period-views')).toHaveText('4,238');
   const overflows: { viewport: string; theme: string; width: number; elements: unknown[] }[] = [];
-  for (const viewport of [{ name: 'reference', width: 965, height: 723 }, { name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
+  for (const viewport of [{ name: 'reference', width: 965, height: 723 }, { name: 'laptop', width: 1200, height: 720 }, { name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     for (const theme of ['light', 'dark']) {
       if (await page.evaluate(() => document.documentElement.classList.contains('dark')) !== (theme === 'dark')) {
@@ -28,7 +48,7 @@ test('populated analytics dashboard reference, desktop and mobile appearance evi
         await expect(page.locator('.theme-transition-origin')).toHaveCount(0);
       }
       await page.evaluate(() => scrollTo(0, 0));
-      const screenshot = await page.screenshot({ path: `test-results/admin-analytics-${viewport.name}-${theme}.png`, fullPage: viewport.name !== 'reference', animations: 'disabled' });
+      const screenshot = await page.screenshot({ path: `test-results/admin-analytics-${viewport.name}-${theme}.png`, fullPage: viewport.name !== 'reference' && viewport.name !== 'laptop', animations: 'disabled' });
       await info.attach(`analytics-${viewport.name}-${theme}`, { body: screenshot, contentType: 'image/png' });
       const overflow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, elements: [...document.querySelectorAll('body *')].map(element => {
         const rect = element.getBoundingClientRect();

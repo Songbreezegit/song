@@ -1,27 +1,69 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChartColumn, CalendarDays, Eye, FileText, FolderGit2, Search } from 'lucide-react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import type { AdminAnalyticsData, AnalyticsContentItem, AnalyticsDailyPoint } from '../../services/analyticsService';
 import { contentStatusLabels } from '../lib/collection';
+import { DotNumber } from './DotNumber';
 import { ContentStatusBadge } from './ContentStatusBadge';
 
 const formatMetric = (value: number) => value.toLocaleString('zh-CN');
 type EnabledAnalytics = Extract<AdminAnalyticsData, { enabled: true }>;
 
-export function AnalyticsMetrics({ data, pending }: { data: EnabledAnalytics | null; pending: boolean }) {
+function ClickMetric({ data, pending, type }: {
+  data: EnabledAnalytics | null; pending: boolean; type: 'article' | 'project';
+}) {
+  const isArticle = type === 'article';
+  const field = isArticle ? 'articleClicks' : 'projectClicks';
+  const values = data?.daily.map(point => point[field]) ?? [];
+  const max = Math.max(1, ...values);
+  const total = data && (isArticle ? data.totalArticleClicks : data.totalProjectClicks);
+  return <section className={`admin-click-metric is-${type}`}>
+    <h2>{isArticle ? '文章点击' : '项目点击'}</h2>
+    <strong data-testid={`${type}-clicks`}>{data ? <DotNumber value={formatMetric(data[field])} /> : pending ? '…' : '—'}</strong>
+    {total !== null && <span>累计 {formatMetric(total)}</span>}
+    <svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">
+      {values.map((count, i) => {
+        const x = (i + .5) * 300 / values.length;
+        return <line key={i} x1={x} x2={x} y1="44" y2={44 - 40 * count / max} opacity={count ? 1 : .32} />;
+      })}
+    </svg>
+  </section>;
+}
+
+export function AnalyticsMetrics({ data, pending, days, onDays }: {
+  data: EnabledAnalytics | null; pending: boolean; days: number; onDays: (value: number) => void;
+}) {
   const metrics = [
-    { key: 'period-views', label: '网站浏览', Icon: Eye, count: data?.periodViews },
-    { key: 'today-views', label: '今日浏览', Icon: CalendarDays, count: data?.todayViews },
-    { key: 'article-clicks', label: '文章点击', Icon: FileText, count: data?.articleClicks },
-    { key: 'project-clicks', label: '项目点击', Icon: FolderGit2, count: data?.projectClicks },
-    { key: 'total-views', label: '累计浏览', Icon: ChartColumn, count: data?.totalViews },
+    { key: 'period-views', label: '网站浏览', count: data?.periodViews },
+    { key: 'today-views', label: '今日浏览', count: data?.todayViews },
+    { key: 'total-views', label: '累计浏览', count: data?.totalViews },
   ];
-  return <dl className="admin-analytics-overview">
-    {metrics.map(({ key, label, Icon, count }) => <div className="admin-analytics-metric" key={key}>
-      <dt className="admin-analytics-label"><Icon size={17} aria-hidden="true" />{label}</dt>
-      <dd className="admin-analytics-value" data-testid={key}>{pending ? '…' : count === undefined ? '—' : formatMetric(count)}</dd>
-    </div>)}
-  </dl>;
+  const daily = data?.daily ?? [];
+  const max = Math.max(1, ...daily.map(point => point.pageViews));
+  const dateLabel = (point?: AnalyticsDailyPoint) => point?.date.slice(5).replace('-', '/');
+
+  return <>
+    <div className="admin-views">
+      <dl className="admin-analytics-overview">
+        {metrics.map(({ key, label, count }) => <div className="admin-analytics-metric" key={key}>
+          <dt>{label}</dt>
+          <dd data-testid={key}>{pending ? '…' : count === undefined ? '—' : <DotNumber value={formatMetric(count)} />}</dd>
+        </div>)}
+      </dl>
+      <div className="admin-period">
+        <span>{dateLabel(daily[0])}</span>
+        <div className="admin-period-dots" aria-hidden="true">
+          {daily.map(point => <i key={point.date} style={{ opacity: .16 + .84 * point.pageViews / max }} />)}
+        </div>
+        <select className="admin-select admin-analytics-range" aria-label="统计时段" value={days} onChange={event => onDays(Number(event.target.value))}>
+          {[7, 30, 90].map(range => <option key={range} value={range}>最近 {range} 天</option>)}
+        </select>
+        <span>{dateLabel(daily.at(-1))}</span>
+      </div>
+    </div>
+    <ClickMetric data={data} pending={pending} type="article" />
+    <ClickMetric data={data} pending={pending} type="project" />
+  </>;
 }
 
 function chartPath(points: AnalyticsDailyPoint[], field: 'pageViews' | 'articleClicks' | 'projectClicks', max: number) {
