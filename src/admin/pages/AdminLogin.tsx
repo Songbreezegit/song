@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from 'lucide-react';
 import { Asset } from '../../components/Asset';
 import { useAdminAuth } from '../auth/useAdminAuth';
 import { getAdminReturnPath } from '../routes';
 import { useAdminAction } from '../hooks/useAdminAction';
 import { AdminLoading } from '../components/AdminLoading';
 import { AdminFeedback } from '../components/AdminFeedback';
+import { AdminClock } from '../components/AdminClock';
 import { AdminMfaForm } from '../auth/AdminMfaForm';
 import { AdminThemeToggle } from '../components/AdminThemeToggle';
 
@@ -45,6 +46,7 @@ export function AdminLogin() {
         <AdminThemeToggle />
       </header>
       <main className="admin-login-wrapper">
+        <div className="admin-login-art"><AdminClock dial /></div>
         <div className="admin-login-card">
           <Asset name="home-logo-wordmark" alt="松屿 SONG ISLE" className="admin-shell-logo" eager />
           {!mfaRequired && <h1>后台登录</h1>}
@@ -58,12 +60,16 @@ export function AdminLogin() {
             <form onSubmit={handleSubmit}>
               <div className="admin-form-group">
                 <label className="admin-label" htmlFor="email">管理员邮箱</label>
-                <input id="email" type="email" className="admin-input" autoComplete="username"
-                  value={email} onChange={event => setEmail(event.target.value)} disabled={loading} required autoFocus />
+                <div className="admin-login-field">
+                  <Mail size={18} aria-hidden="true" />
+                  <input id="email" type="email" className="admin-input" autoComplete="username"
+                    value={email} onChange={event => setEmail(event.target.value)} disabled={loading} required autoFocus />
+                </div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-label" htmlFor="password">密码</label>
-                <div className="admin-password-field">
+                <div className="admin-login-field admin-password-field">
+                  <LockKeyhole size={18} aria-hidden="true" />
                   <input id="password" type={showPassword ? 'text' : 'password'} className="admin-input"
                     autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)}
                     disabled={loading} required />
@@ -78,9 +84,6 @@ export function AdminLogin() {
               </button>
             </form>
           )}
-        </div>
-        <div className="admin-login-art" aria-hidden="true">
-          <Asset name="notes-hero-illustration" eager />
         </div>
       </main>
     </div>

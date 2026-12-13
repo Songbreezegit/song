@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, ExternalLink, Menu, X } from 'lucide-react';
+import { LogOut, ExternalLink, Menu, X, ArrowUpRight, CalendarDays } from 'lucide-react';
 import { Asset } from '../../components/Asset';
 import { useAdminAuth } from '../auth/useAdminAuth';
 import { adminRoutes, ADMIN_LOGIN } from '../routes';
@@ -8,6 +8,7 @@ import { useAdminAction } from '../hooks/useAdminAction';
 import { AdminFeedback } from './AdminFeedback';
 import { AdminErrorBoundary } from './AdminErrorBoundary';
 import { AdminLoading } from './AdminLoading';
+import { AdminClock } from './AdminClock';
 import { AdminThemeToggle } from './AdminThemeToggle';
 
 export function AdminLayout() {
@@ -81,7 +82,6 @@ export function AdminLayout() {
             <Asset name="home-logo-wordmark" className="admin-shell-logo" eager />
           </Link>
         </div>
-        {navigation}
         <div className="admin-topbar-right">
           <AdminThemeToggle />
           {actions}
@@ -96,6 +96,10 @@ export function AdminLayout() {
             <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm mobile-menu-toggle" onClick={closeMenu} aria-label="关闭菜单"><X size={16} /></button>
           </div>
           {navigation}
+          <Link to="/admin/distribution/calendar" className="admin-calendar-link" aria-label="打开发布日历" onClick={closeMenu}>
+            <span><CalendarDays size={17} />发布日历<ArrowUpRight size={17} /></span>
+            <AdminClock />
+          </Link>
           {actions}
         </aside>
         <div className="admin-main" inert={mobileNavOpen ? true : undefined}>
