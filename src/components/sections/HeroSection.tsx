@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react';
-import { Asset, FloatingBadge } from '../Asset';
+import { Asset } from '../Asset';
 import { CTAButton } from '../CTAButton';
 import { SiteSettingsState, type SiteSettingsProps } from '../SiteSettingsState';
 import { usePointerShift } from '../../hooks/usePointerShift';
@@ -15,19 +15,8 @@ export function HeroSection(props: SiteSettingsProps) {
       ? settings?.site_intro || t('home.hero.defaultIntro')
       : t('home.hero.defaultIntro');
 
-  const currentlyText =
-    language === 'zh'
-      ? settings?.currently?.text || 'Building small tools for a brighter day.'
-      : language === 'ja'
-      ? 'より良い毎日のための小さなツールを開発中'
-      : 'Building small tools for a brighter day.';
-
-  const basedInText =
-    language === 'zh'
-      ? settings?.based_in || '中国 · 重庆'
-      : language === 'ja'
-      ? '中国・重慶'
-      : 'Chongqing, China';
+  const currentlyText = (language === 'zh' && settings?.currently?.text) || t('home.hero.defaultCurrently');
+  const basedInText = (language === 'zh' && settings?.based_in) || t('home.hero.defaultLocation');
 
   return (
     <section id="home" className="home-section">
@@ -52,13 +41,16 @@ export function HeroSection(props: SiteSettingsProps) {
             <span className="hero-last">{t('home.hero.suffix')}</span>
           </h1>
           <SiteSettingsState {...props} />
-          <p className="hero-role">{t('home.hero.role')}</p>
           <p className="hero-description">{introText}</p>
           <div className="cta-row">
-            <CTAButton href={`/${language}/work`}>{t('home.hero.ctaWork')}</CTAButton>
+            <CTAButton href={`/${language}/work`}>{t('actions.viewWork')}</CTAButton>
             <CTAButton href={`/${language}/contact`} secondary>
-              {t('home.hero.ctaContact')}
+              {t('actions.letsTalk')}
             </CTAButton>
+          </div>
+          <div className="hero-meta">
+            <p><span className="sr-only">{t('home.hero.currently')} </span>{currentlyText}</p>
+            <p><MapPin size={16} aria-hidden="true" /><span className="sr-only">{t('home.hero.basedIn')} </span>{basedInText}</p>
           </div>
         </div>
 
@@ -74,32 +66,7 @@ export function HeroSection(props: SiteSettingsProps) {
               eager
             />
           </div>
-          <FloatingBadge name="home-badge-now-building" className="home-building" />
-          <FloatingBadge name="home-badge-open-source" className="home-open-source" />
         </div>
-
-        <div className="hero-meta">
-          <div>
-            <span>{t('home.hero.currently')}</span>
-            <p>{currentlyText}</p>
-          </div>
-          <div>
-            <span>{t('home.hero.basedIn')}</span>
-            <p>
-              <MapPin size={14} />
-              {basedInText}
-            </p>
-          </div>
-        </div>
-
-        <a
-          href={`/${language}/work`}
-          className="home-scroll"
-          aria-label={t('home.hero.scrollAria')}
-        >
-          <Asset name="home-scroll-indicator" className="scroll-letter" eager />
-          <Asset name="home-scroll-indicator" className="scroll-arrow" eager />
-        </a>
       </div>
       <Asset name="home-decoration-leaves" className="home-leaves" />
     </section>

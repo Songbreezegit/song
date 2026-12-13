@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Layers, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
 import { createDistributionVariant } from '../../services/distributionVariantService';
 import { AdminFeedback } from '../components/AdminFeedback';
 import { AdminLoading } from '../components/AdminLoading';
@@ -38,14 +38,13 @@ function VariantWorkspace({ postId }: { postId: string }) {
 
   return <div className="distribution-workspace variant-workspace">
     <DistributionTabs />
-    <AdminPageHeader title="平台版本" description={workspace ? `${workspace.source.title} · 内容源 v${workspace.source.version}` : '按目标账号准备独立稿件。'}
+    <AdminPageHeader title="平台版本" meta={workspace ? `${workspace.source.title} · 内容源 v${workspace.source.version}` : undefined}
       actions={<>
         <Link className="admin-btn admin-btn-secondary" to={`/admin/distribution/posts/${postId}`}><ArrowLeft size={15} />返回内容源</Link>
         <button type="button" className="admin-btn admin-btn-secondary" disabled={query.loading || Boolean(action.pendingKey)} onClick={query.reload}><RefreshCw size={15} />刷新目标</button>
       </>} />
     <AdminFeedback feedback={action.feedback} />
     {query.loading ? <AdminLoading /> : query.error ? <AdminQueryError error={query.error} onRetry={query.reload} /> : workspace && <>
-      <p className="variant-context"><Layers size={18} />每个账号拥有独立稿件。首次生成会复制已保存的内容源和素材顺序。</p>
       {renderGroup('当前目标', workspace.source.account_ids, '请先在内容源选择目标账号并保存。')}
       {renderGroup('历史平台稿', workspace.variants.filter(row => !workspace.source.account_ids.includes(row.account_id)).map(row => row.account_id), '暂无已移除目标的历史稿件。')}
     </>}

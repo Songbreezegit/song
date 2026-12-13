@@ -23,7 +23,7 @@ export function VariantTags({ tags, onChange }: { tags: string[]; onChange: (tag
   };
   return <div className="admin-form-field">
     <label className="admin-label" htmlFor="variant-tag">标签</label>
-    <p className="admin-label-desc" id="variant-tag-help">输入单个标签后按回车添加，标签内可保留逗号。{tags.length} / 20</p>
+    <p className="admin-label-desc" id="variant-tag-help">回车添加标签（{tags.length}/20）</p>
     <div className="distribution-tags">
       {tags.map(tag => <span className="admin-tag-pill" key={tag}>#{tag}<button type="button" className="admin-tag-remove"
         aria-label={`移除标签 ${tag}`} onClick={() => onChange(tags.filter(current => current !== tag))}><X size={12} /></button></span>)}
@@ -46,7 +46,6 @@ export function VariantMediaPanel({ media, items, kinds, ratios, onChange }: {
     onChange(media.map(item => item.media_id === id ? { ...item, ...change } : item));
   return <section className="admin-card variant-media-card">
     <div className="admin-card-header"><h2 className="admin-card-title">平台稿素材</h2><span className="variant-counter">{media.length} / 20</span></div>
-    <p className="admin-label-desc">调整这份稿件的素材顺序与封面。比例和处理说明用于人工准备。</p>
     {!!ratios.length && <p className="admin-label-desc">参考比例 {ratios.join('、')}</p>}
     {!!media.length && <ol className="variant-media-order">
       {media.map((item, index) => {
@@ -97,13 +96,13 @@ const evidenceLabels = { confirmed: '已确认规则', recommendation: '准备�
 export function VariantRules({ profile, issues }: { profile: DistributionPlatformProfile; issues: readonly DistributionRuleIssue[] }) {
   return <section className="admin-card variant-rules" aria-labelledby="variant-rules-title">
     <div className="admin-card-header"><h2 className="admin-card-title" id="variant-rules-title">平台检查</h2><span className="distribution-platform">{profile.name}</span></div>
-    <p className="admin-label-desc">本地预检查用于整理素材与文案，最终要求以实际投稿页为准。</p>
     {!issues.some(issue => issue.severity === 'error') && <p className="variant-context">工作区必填项已满足。</p>}
     <ul className="variant-issue-list">
       {issues.map(issue => <li data-severity={issue.severity} key={issue.code}><small>{severityLabels[issue.severity]} · {evidenceLabels[issue.confidence]}</small><p>{issue.message}</p></li>)}
     </ul>
     <details className="variant-details">
       <summary>平台能力与规则来源</summary>
+      <p>最终要求以平台投稿页为准。</p>
       <dl className="variant-rule-spec">
         <div><dt>参考内容形态</dt><dd>{profile.supportedTypes.map(type => contentTypeLabels[type]).join('、')}</dd></div>
         <div><dt>标题与正文</dt><dd>{profile.titleGuidance} {profile.bodyGuidance}</dd></div>
@@ -129,7 +128,7 @@ export function VariantPreview({ saved, draft, profile, accountName, items, disa
   items: MediaItem[]; disabled: boolean; onCopy: (part: VariantCopyPart) => void; onExport: () => void;
 }) {
   return <section className="admin-card variant-preview" aria-labelledby="variant-preview-title">
-    <div className="admin-card-header"><h2 className="admin-card-title" id="variant-preview-title">平台预览</h2><span className="variant-badge">本地预览</span></div>
+    <div className="admin-card-header"><h2 className="admin-card-title" id="variant-preview-title">平台预览</h2></div>
     <article className={`variant-preview-surface variant-preview-${profile.presentation}`}>
       <div className="variant-meta"><span>{profile.name}</span><span>{accountName}</span><span>{contentTypeLabels[draft.content_type]}</span></div>
       <h3>{draft.title || '标题预览'}</h3>
@@ -146,7 +145,7 @@ export function VariantPreview({ saved, draft, profile, accountName, items, disa
         })}
       </ol>}
     </article>
-    <p className="admin-label-desc">复制和导出使用已保存的稿件 v{saved.version}。</p>
+    <p className="admin-label-desc">复制和导出使用已保存的 v{saved.version}</p>
     <div className="variant-export-actions">
       {copyButtons.map(({ part, label }) => <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm" key={part}
         disabled={disabled} onClick={() => onCopy(part)}><Copy size={13} />{label}</button>)}
@@ -180,7 +179,7 @@ export function VariantSyncReview({ changes, sourceVersion, savedVersion, items,
     {dirty && <p className="admin-label-desc">请先保存或放弃当前编辑，再处理源版本。</p>}
     {hasChanges ? <details className="variant-details">
       <summary>查看变化并选择同步</summary>
-      <p className="admin-label-desc">可同步选中字段，也可确认保留平台稿中的值。未选中的差异会留在这里。同步媒体时保留仍被引用的封面和处理说明。</p>
+      <p className="admin-label-desc">仅处理选中的字段。同步素材会保留仍在使用的封面和处理说明。</p>
       <fieldset className="admin-editor-fields" disabled={disabled || dirty}>
         {changes.fields.map(({ field, before, current, variant, customized }) => <div className="variant-diff" key={field}>
           <label className="distribution-checkbox">
@@ -200,7 +199,7 @@ export function VariantSyncReview({ changes, sourceVersion, savedVersion, items,
         </div>
       </fieldset>
     </details> : <>
-      <p className="admin-label-desc">标题、正文、标签、内容类型和素材顺序均无待处理差异。确认仅更新源版本记录。</p>
+      <p className="admin-label-desc">内容一致，确认后仅更新源版本。</p>
       <button type="button" className="admin-btn admin-btn-secondary" disabled={disabled || dirty}
         onClick={() => void onReview('retain', [])}>确认版本变化</button>
     </>}

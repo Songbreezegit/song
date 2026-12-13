@@ -102,7 +102,7 @@ function VariantEditor({ postId, variantId }: { postId: string; variantId: strin
   return <div className="distribution-workspace admin-editor-workspace variant-workspace">
     <DistributionTabs />
     {editor.blockedNavigation && <DistributionLeaveDialog {...editor.blockedNavigation} isDirty={editor.isDirty} saving={editor.saving} />}
-    <AdminEditorHeader title={readOnly ? '查看平台稿' : '编辑平台稿'} description={`${profile.name} · ${accountName} · 稿件 v${record.version}`}
+    <AdminEditorHeader title={readOnly ? '查看平台稿' : '编辑平台稿'} meta={`${profile.name} · ${accountName} · 稿件 v${record.version}`}
       backTo={base} isDirty={editor.isDirty} saving={editor.saving} lastSavedAt={editor.lastSavedAt}
       actions={<>
         {record.status === 'ready' && !editor.isDirty && !disabled &&
@@ -145,7 +145,6 @@ function VariantEditor({ postId, variantId }: { postId: string; variantId: strin
               {Object.entries(postStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></DistributionField>
           </div>
-          <p className="admin-label-desc">待发布表示已完成工作区准备，可交由人工发布。</p>
         </section>
         <VariantMediaPanel media={draft.media} items={data.media} kinds={kinds} ratios={profile.ratios} onChange={media => setField('media', media)} />
       </fieldset></form>

@@ -18,8 +18,8 @@ export function DistributionStatus({ status }: { status: DistributionPostStatus 
   return <span className={`admin-status-badge ${status === 'draft' ? 'admin-status-draft' : 'distribution-ready'}`}><span aria-hidden="true" className="admin-status-dot" />{postStatusLabels[status]}</span>;
 }
 
-export function DistributionEmpty({ title, description, to, action }: { title: string; description: string; to?: string; action?: string }) {
-  return <div className="admin-empty-state"><div className="admin-empty-icon"><FileEdit size={26} /></div><h3>{title}</h3><p>{description}</p>
+export function DistributionEmpty({ title, description, to, action }: { title: string; description?: string; to?: string; action?: string }) {
+  return <div className="admin-empty-state"><div className="admin-empty-icon"><FileEdit size={26} /></div><h3>{title}</h3>{description && <p>{description}</p>}
     {to && <Link className="admin-btn admin-btn-primary" to={to}>{action}</Link>}</div>;
 }
 

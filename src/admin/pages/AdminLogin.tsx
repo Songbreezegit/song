@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { ArrowRight, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Asset } from '../../components/Asset';
 import { useAdminAuth } from '../auth/useAdminAuth';
 import { getAdminReturnPath } from '../routes';
 import { useAdminAction } from '../hooks/useAdminAction';
@@ -16,6 +17,7 @@ export function AdminLogin() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const { run, pendingKey, feedback, setFeedback } = useAdminAction('登录失败，请检查账号密码');
   const loading = Boolean(pendingKey);
 
@@ -26,6 +28,7 @@ export function AdminLogin() {
       return;
     }
 
+    setShowPassword(false);
     await run('login', async () => {
       const { error } = await login(email, password);
       if (error) throw error;
@@ -36,100 +39,50 @@ export function AdminLogin() {
   if (authLoading && !loading) return <AdminLoading screen message="正在验证管理员凭据..." />;
 
   return (
-    <div className="admin-body">
-      <div className="admin-login-wrapper">
-        <div className="admin-login-theme"><AdminThemeToggle /></div>
+    <div className="admin-body admin-login">
+      <header className="admin-login-bar">
+        <a href="/" className="admin-login-home"><ArrowLeft size={18} />返回主页</a>
+        <AdminThemeToggle />
+      </header>
+      <main className="admin-login-wrapper">
         <div className="admin-login-card">
-          <div className="admin-login-header">
-            <h1>松屿 · 后台管理</h1>
-            <p>SONG ISLE Content Management System</p>
-          </div>
-
+          <Asset name="home-logo-wordmark" alt="松屿 SONG ISLE" className="admin-shell-logo" eager />
+          {!mfaRequired && <h1>后台登录</h1>}
           {!isConfigured && (
-            <div className="admin-alert admin-alert-info">
-              <AlertCircle size={18} />
-              <div>
-                <strong>提示：</strong>本地尚未配置 Supabase 环境变量。请在 <code>.env.local</code> 中配置 <code>VITE_SUPABASE_URL</code> 和 <code>VITE_SUPABASE_ANON_KEY</code>。
-              </div>
+            <div className="admin-alert admin-alert-info" role="alert">
+              <AlertCircle size={18} />登录服务尚未配置
             </div>
           )}
-
           <AdminFeedback feedback={feedback || (authError ? { type: 'error', message: authError } : null)} />
-
-          {mfaRequired ? <AdminMfaForm key={session?.user.id} /> : <form onSubmit={handleSubmit}>
-            <div className="admin-form-group">
-              <label className="admin-label" htmlFor="email">
-                管理员邮箱
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="email"
-                  type="email"
-                  className="admin-input"
-                  placeholder="admin@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                  required
-                  autoFocus
-                  autoComplete="username"
-                />
+          {mfaRequired ? <AdminMfaForm key={session?.user.id} /> : (
+            <form onSubmit={handleSubmit}>
+              <div className="admin-form-group">
+                <label className="admin-label" htmlFor="email">管理员邮箱</label>
+                <input id="email" type="email" className="admin-input" autoComplete="username"
+                  value={email} onChange={event => setEmail(event.target.value)} disabled={loading} required autoFocus />
               </div>
-            </div>
-
-            <div className="admin-form-group">
-              <label className="admin-label" htmlFor="password">
-                密码
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  id="password"
-                  type="password"
-                  className="admin-input"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={loading}
-                  required
-                  autoComplete="current-password"
-                />
+              <div className="admin-form-group">
+                <label className="admin-label" htmlFor="password">密码</label>
+                <div className="admin-password-field">
+                  <input id="password" type={showPassword ? 'text' : 'password'} className="admin-input"
+                    autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)}
+                    disabled={loading} required />
+                  <button type="button" aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                    onClick={() => setShowPassword(visible => !visible)} disabled={loading}>
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <button
-              type="submit"
-              className="admin-btn admin-btn-primary"
-              style={{ width: '100%', marginTop: '8px', padding: '10px' }}
-              disabled={loading || !isConfigured}
-            >
-              {loading ? (
-                <>
-                  <div className="admin-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px' }} />
-                  <span>正在登录...</span>
-                </>
-              ) : (
-                <>
-                  <span>进入后台</span>
-                  <ArrowRight size={16} />
-                </>
-              )}
-            </button>
-          </form>}
-
-          <div style={{ marginTop: '24px', textAlign: 'center' }}>
-            <a
-              href="/"
-              style={{
-                fontSize: '13px',
-                color: 'var(--admin-text-secondary)',
-                textDecoration: 'none',
-              }}
-            >
-              ← 返回公开主页
-            </a>
-          </div>
+              <button type="submit" className="admin-btn admin-btn-primary" disabled={loading || !isConfigured}>
+                {loading ? <><span className="admin-spinner" />正在登录…</> : <>进入后台<ArrowRight size={18} /></>}
+              </button>
+            </form>
+          )}
         </div>
-      </div>
+        <div className="admin-login-art" aria-hidden="true">
+          <Asset name="notes-hero-illustration" eager />
+        </div>
+      </main>
     </div>
   );
 }

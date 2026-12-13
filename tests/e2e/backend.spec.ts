@@ -64,9 +64,9 @@ for (const kind of ['projects', 'articles'] as const) {
     const prefix = kind === 'projects' ? 'project' : 'article';
     await page.locator(`#${prefix}-title`).fill(`Test ${kind}`);
     await page.locator(`#${prefix}-slug`).fill(`test-${kind}`);
-    await page.getByLabel('Sort Order').fill('23');
+    await page.getByLabel('显示顺序').fill('23');
     if (kind === 'articles') {
-      await page.getByRole('button', { name: '添加小节 (Section)' }).click();
+      await page.getByRole('button', { name: '添加小节' }).click();
       await page.getByRole('button', { name: '添加表格' }).click();
       await page.getByRole('button', { name: '新增列', exact: true }).click();
       await page.getByRole('button', { name: '删除列 3', exact: true }).click();
@@ -77,7 +77,7 @@ for (const kind of ['projects', 'articles'] as const) {
     }
     await page.getByRole('button', { name: '保存当前状态', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/${kind}/created-0$`));
-    await expect(page.getByLabel('Sort Order')).toHaveValue('23');
+    await expect(page.getByLabel('显示顺序')).toHaveValue('23');
     if (kind === 'articles') {
       await expect(page.getByLabel('表头 1', { exact: true })).toHaveValue('Header');
       await expect(page.getByLabel('单元格 1, 1', { exact: true })).toHaveValue('Cell');
@@ -92,7 +92,7 @@ for (const kind of ['projects', 'articles'] as const) {
       await expect(page.getByRole('dialog')).toContainText(status === 'published' ? `Test ${kind}` : '未找到内容');
       if (status === 'published' && kind === 'articles') await expect(page.getByRole('dialog')).toContainText('Cell');
       await page.goto(`/admin/${kind}/created-0`);
-      await expect(page.getByLabel('Sort Order')).toHaveValue('23');
+      await expect(page.getByLabel('显示顺序')).toHaveValue('23');
     }
     state[kind].push({ ...state[kind][0], id: 'duplicate', slug: 'duplicate' });
     await page.locator(`#${prefix}-slug`).fill('duplicate');

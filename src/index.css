@@ -5,7 +5,7 @@
  --bg-page-base:#fafaf7; --bg-home:var(--bg-page-base);
  --bg-work:#f7f9f5; --bg-notes:#f9faf7; --bg-about:#f5f8f8; --bg-contact:#f9f9f5; --bg-footer:#f7f7f3;
  --surface-white:#ffffff; --surface-sage:#e9eee5; --surface-blue:#e8eef5; --surface-yellow:#f6f2df; --surface-pink:#f3e9e7;
- --ink:#151714; --muted:#717775; --line:#e1e5df;
+ --ink:#151714; --muted:#5e6962; --line:#e1e5df;
  --sage-primary:#78957c; --sage-soft:#e7eee2; --sage-faint:#f4f7f1; --blue-soft:#e8eef5; --blue-faint:#f5f8f8;
  --paper:var(--bg-page-base); --work:var(--bg-work); --about:var(--bg-about); --card:var(--surface-white);
  --sage:var(--sage-primary); --soft-green:var(--sage-soft); --soft-blue:var(--blue-soft);
@@ -49,13 +49,12 @@ p{line-height:1.8}
  background:radial-gradient(ellipse at 48% 48%,var(--illustration-backdrop),transparent 68%);
 }
 /* These dark handwritten lettering assets need local contrast, never inversion. */
-.dark .section-divider,.dark .notes-slogan,.dark .work-slogan,.dark .home-scroll .scroll-letter{filter:brightness(1.8)}
+.dark .section-divider,.dark .notes-slogan,.dark .work-slogan{filter:brightness(1.8)}
 .dark .cta{background:var(--cta-primary-bg);color:var(--cta-primary-ink)}
 .dark .cta-secondary{background:var(--surface-white);border-color:var(--line-strong);color:var(--ink)}
 .dark .cta-secondary:hover{background:color-mix(in srgb,var(--surface-white) 88%,var(--line))}
 .dark .site-header nav a[aria-current]::after{background:var(--sage-primary)}
-.dark .hero-meta>div:first-child{border-left-color:var(--sage-primary)}
-.dark .small-label,.dark .hero-meta span{color:var(--ink-tertiary)}
+.dark .small-label{color:var(--ink-tertiary)}
 .dark .note-featured{background:var(--surface-white)}
 .dark .note-featured,.dark .about-bio,.dark .about-life{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 65%,transparent)}
 .dark .data-state{color:var(--muted)}

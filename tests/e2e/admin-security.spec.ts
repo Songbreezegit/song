@@ -1,6 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { fixture, login, passwordLogin } from './fixtures/backend';
 
+test('password visibility is opt-in and resets after a successful challenge handoff', async ({ page }) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/admin/login');
+  const password = page.getByLabel('密码', { exact: true });
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByLabel('管理员邮箱').fill('test@example.com');
+  await password.fill('fixture-password');
+  await page.getByRole('button', { name: '显示密码' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('fixture-password');
+  await page.getByRole('button', { name: '隐藏密码' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: '显示密码' }).click();
+  await page.getByRole('button', { name: '进入后台' }).click();
+  await page.getByRole('button', { name: '退出并返回登录' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(password).toHaveValue('');
+});
+
 test('password login cannot enter admin routes until the TOTP challenge succeeds', async ({ page }) => {
   const state = await fixture(page);
   await page.goto('/admin/projects/new?from=secure#cover');

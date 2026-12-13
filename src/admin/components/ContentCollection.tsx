@@ -19,7 +19,6 @@ interface ContentItem {
 
 interface ContentCollectionProps<T extends ContentItem> {
   label: string;
-  description: string;
   icon: LucideIcon;
   basePath: string;
   records: T[];
@@ -37,7 +36,7 @@ interface ContentCollectionProps<T extends ContentItem> {
   detailColumn: { label: string; render: (record: T) => ReactNode };
 }
 
-export function ContentCollection<T extends ContentItem>({ label, description, icon: Icon, basePath,
+export function ContentCollection<T extends ContentItem>({ label, icon: Icon, basePath,
   records, loading, error, feedback, pendingKey, onReload, onStatusChange, onDelete,
   getSearchText, getCategory = record => record.category, getCategoryLabel = record => record.category, renderLeading, detailColumn }: ContentCollectionProps<T>) {
   const view = useCollectionView(records.map(record => ({
@@ -52,7 +51,7 @@ export function ContentCollection<T extends ContentItem>({ label, description, i
   const statuses = ['all', 'draft', 'published', 'archived'] as const;
 
   return <div className="admin-collection-page">
-    <AdminPageHeader eyebrow="内容管理" title={`${label}工作区`} description={description} actions={<>
+    <AdminPageHeader title={`${label}工作区`} actions={<>
       <button onClick={onReload} className="admin-btn admin-btn-secondary" title="刷新" aria-label={`刷新${label}`}
         disabled={loading || busy}><RefreshCw size={15} className={loading ? 'admin-spinner' : ''} />刷新</button>
       <Link to={`${basePath}/new`} state={navigationState} className="admin-btn admin-btn-primary"><Plus size={16} />新建{label}</Link>
@@ -72,11 +71,10 @@ export function ContentCollection<T extends ContentItem>({ label, description, i
       {loading ? <AdminLoading message={`正在加载${label}列表...`} /> : error ? <AdminQueryError error={error} onRetry={onReload} /> :
         records.length === 0 ? <div className="admin-empty-state">
           <div className="admin-empty-icon"><Icon size={28} /></div>
-          <h3>暂无{label}记录。</h3><p>从第一{label === '文章' ? '篇文章' : '个项目'}开始，将想法整理成可以发布的内容。</p>
+          <h3>暂无{label}记录。</h3>
           <Link to={`${basePath}/new`} state={navigationState} className="admin-btn admin-btn-primary"><Plus size={15} />新建{label}</Link>
         </div> : view.total === 0 ? <div className="admin-empty-state">
           <div className="admin-empty-icon"><SearchX size={28} /></div><h3>没有匹配的{label}</h3>
-          <p>试试其他关键词，或清除筛选查看全部内容。</p>
           <button className="admin-btn admin-btn-secondary" onClick={view.clearFilters}>清除筛选</button>
         </div> : <>
           <div className="admin-table-container admin-content-table-container">

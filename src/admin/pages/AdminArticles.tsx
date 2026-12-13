@@ -8,7 +8,7 @@ const config = { label: '文章', load: fetchAllArticles, remove: deleteArticle,
 
 export function AdminArticles() {
   const collection = useContentCollection<ArticleRecord>(config);
-  return <ContentCollection label="文章" description="管理技术记录与思考随笔，让写作、整理和发布更顺手。"
+  return <ContentCollection label="文章"
     icon={FileText} basePath="/admin/articles" records={collection.data} loading={collection.loading}
     error={collection.error} feedback={collection.feedback} pendingKey={collection.pendingKey}
     onReload={collection.reload} onStatusChange={collection.changeStatus} onDelete={collection.remove}

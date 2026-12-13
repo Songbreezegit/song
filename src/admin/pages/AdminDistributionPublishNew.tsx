@@ -81,7 +81,7 @@ function PublishNew({ initialSelection, initialTime }: { initialSelection: Varia
   return <div className="distribution-workspace publish-workspace">
     <DistributionTabs />
     {action.blockedNavigation && <DistributionLeaveDialog {...action.blockedNavigation} isDirty={dirty} saving={saving} />}
-    <AdminEditorHeader title="新建发布任务" description="选择已准备好的平台稿和计划时间。" backTo={returnTo}
+    <AdminEditorHeader title="新建发布任务" backTo={returnTo}
       isDirty={dirty} saving={saving} lastSavedAt={saved ? Date.parse(saved.created_at) : null}
       actions={<button className="admin-btn admin-btn-primary" type="submit" form="publish-new-task" disabled={!usable || saving || Boolean(saved)}>创建发布任务</button>} />
     <div className="publish-detail-layout">
@@ -105,7 +105,6 @@ function PublishNew({ initialSelection, initialTime }: { initialSelection: Varia
       </section>
       <form id="publish-new-task" className="admin-card publish-card" onSubmit={submit}>
         <h2 className="admin-card-title">计划安排</h2>
-        <p className="admin-card-description">新任务请选择将来的时间。</p>
         <fieldset className="publish-fieldset" disabled={saving || Boolean(saved)}>
           <PublishTimeFields value={time} onChange={setTime} />
           <DistributionField id="publish-plan-note" label="计划备注">

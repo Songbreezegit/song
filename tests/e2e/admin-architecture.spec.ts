@@ -46,7 +46,7 @@ test('login restores the complete protected destination', async ({ page }) => {
   await expect(page.locator('#project-title')).toHaveValue('');
 });
 
-test('page lazy loading retains the sidebar and header', async ({ page }) => {
+test('page lazy loading retains navigation and header', async ({ page }) => {
   await fixture(page);
   await login(page);
   await expect(page).toHaveURL(/dashboard$/);
@@ -57,7 +57,7 @@ test('page lazy loading retains the sidebar and header', async ({ page }) => {
   await expect(page.locator('.admin-content')).toContainText('正在加载管理模块');
   await expect(page.getByRole('navigation', { name: '后台导航' })).toBeVisible();
   await expect(page.locator('.admin-topbar')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: '后台页面导航' }).getByRole('link', { name: '项目管理', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: '后台导航' }).getByRole('link', { name: '项目管理', exact: true })).toHaveAttribute('aria-current', 'page');
   release();
   await expect(page.getByText('暂无项目记录。')).toBeVisible();
 });

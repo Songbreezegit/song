@@ -18,8 +18,8 @@ export function AdminSiteSettings() {
   if (error) return <AdminQueryError error={error} onRetry={reload} />;
 
   return (
-    <div className="admin-editor-workspace">
-      <AdminEditorHeader title="站点设置" description="维护首页近况、个人档案和联系方式，让网站内容保持新鲜。" isDirty={isDirty} saving={saving} lastSavedAt={lastSavedAt} actions={
+    <div className="admin-editor-workspace admin-site-workspace">
+      <AdminEditorHeader title="站点设置" isDirty={isDirty} saving={saving} lastSavedAt={lastSavedAt} actions={
         <button
           type="submit"
           form="site-editor-form"
@@ -31,7 +31,7 @@ export function AdminSiteSettings() {
           ) : (
             <Save size={15} />
           )}
-          <span>保存设置</span>
+          <span>保存全站设置</span>
         </button>
       } />
 
@@ -40,15 +40,15 @@ export function AdminSiteSettings() {
       <AdminEditorNavigation sections={sections} />
       <form id="site-editor-form" onSubmit={handleSubmit}>
         <fieldset className="admin-editor-fields" disabled={saving}>
-          <div className="admin-editor-layout"><div className="admin-editor-main">
+          <div className="admin-editor-main">
           {/* Basic Profile */}
           <div className="admin-card admin-editor-section" id="site-profile">
             <div className="admin-card-header">
-              <h3 className="admin-card-title">站点简介与位置</h3>
+              <h3 className="admin-card-title">首页简介</h3>
             </div>
 
             <div className="admin-form-group">
-              <label className="admin-label" htmlFor="site-intro">首页一句话引言 (Site Intro)</label>
+              <label className="admin-label" htmlFor="site-intro">首页引言</label>
               <textarea
                 id="site-intro"
                 className="admin-textarea"
@@ -59,7 +59,7 @@ export function AdminSiteSettings() {
             </div>
 
             <div className="admin-form-group" style={{ marginBottom: 0 }}>
-              <label className="admin-label" htmlFor="based-in">常驻地理位置 (Based In)</label>
+              <label className="admin-label" htmlFor="based-in">常驻地</label>
               <input
                 id="based-in"
                 type="text"
@@ -73,12 +73,12 @@ export function AdminSiteSettings() {
           {/* Currently / Now */}
           <div className="admin-card admin-editor-section" id="site-currently">
             <div className="admin-card-header">
-              <h3 className="admin-card-title">近况状态 (Currently & Building)</h3>
+              <h3 className="admin-card-title">近况状态</h3>
             </div>
 
             <div className="admin-grid-2">
               <div className="admin-form-group">
-                <label className="admin-label" htmlFor="curr-text">状态标语 (Current Slogan)</label>
+                <label className="admin-label" htmlFor="curr-text">状态标语</label>
                 <input
                   id="curr-text"
                   type="text"
@@ -101,7 +101,7 @@ export function AdminSiteSettings() {
             </div>
 
             <div className="admin-form-group">
-              <label className="admin-label" htmlFor="curr-building">正在构建 (Building)</label>
+              <label className="admin-label" htmlFor="curr-building">正在构建</label>
               <input
                 id="curr-building"
                 type="text"
@@ -112,7 +112,7 @@ export function AdminSiteSettings() {
             </div>
 
             <div className="admin-form-group">
-              <label className="admin-label" htmlFor="curr-learning">正在深入 (Learning)</label>
+              <label className="admin-label" htmlFor="curr-learning">正在深入</label>
               <input
                 id="curr-learning"
                 type="text"
@@ -123,7 +123,7 @@ export function AdminSiteSettings() {
             </div>
 
             <div className="admin-form-group" style={{ marginBottom: 0 }}>
-              <label className="admin-label" htmlFor="curr-exploring">正在探索 (Exploring)</label>
+              <label className="admin-label" htmlFor="curr-exploring">正在探索</label>
               <input
                 id="curr-exploring"
                 type="text"
@@ -137,7 +137,7 @@ export function AdminSiteSettings() {
           {/* Contact & Social Links */}
           <div className="admin-card admin-editor-section" id="site-contact">
             <div className="admin-card-header">
-              <h3 className="admin-card-title">联系方式与社交账号 (Contact & Social)</h3>
+              <h3 className="admin-card-title">联系方式与社交账号</h3>
             </div>
 
             <div className="admin-grid-2">
@@ -238,7 +238,7 @@ export function AdminSiteSettings() {
           </div>
 
           <div className="admin-card admin-editor-section" id="site-about">
-            <div className="admin-card-header"><h3 className="admin-card-title">关于我</h3><span className="admin-label-desc">个人档案与经历</span></div>
+            <div className="admin-card-header"><h3 className="admin-card-title">关于我</h3></div>
             {(['greeting', 'role', 'bio', 'location'] as const).map(field => (
               <div className="admin-form-group" key={field}>
                 <label className="admin-label" htmlFor={'about-' + field}>{aboutLabels[field]}</label>
@@ -250,24 +250,7 @@ export function AdminSiteSettings() {
               <AboutListEditor key={field} field={field} about={draft.about} onChange={about => setField('about', about)} />
             ))}
           </div>
-          </div><aside className="admin-editor-aside" aria-label="站点设置保存">
-          <section className="admin-card admin-editor-publish-panel">
-            <div className="admin-card-header"><h3 className="admin-card-title">保存与生效</h3></div>
-            <p className="admin-editor-note">这些设置共同组成公开网站。保存后，首页简介、近况、联系方式与关于我内容一起更新。</p>
-            <ul className="admin-editor-checklist"><li>首页简介 → 首页第一屏</li><li>近况状态 → Currently 区域</li><li>联系方式 → 联系区域</li><li>关于我 → 个人档案</li></ul>
-            <button
-              type="submit"
-              className="admin-btn admin-btn-primary"
-              disabled={saving || loadError}
-            >
-              {saving ? (
-                <div className="admin-spinner" style={{ width: '14px', height: '14px', borderWidth: '2px' }} />
-              ) : (
-                <Save size={15} />
-              )}
-              <span>保存全站设置</span>
-            </button>
-          </section></aside></div>
+          </div>
         </fieldset>
       </form>
     </div>

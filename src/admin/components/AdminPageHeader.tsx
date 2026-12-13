@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 
-export function AdminPageHeader({ eyebrow, title, description, actions }: {
-  eyebrow?: string;
+export function AdminPageHeader({ title, meta, actions }: {
   title: string;
-  description?: string;
+  meta?: string;
   actions?: ReactNode;
 }) {
   return <div className="admin-page-header">
     <div>
-      {eyebrow && <span className="admin-page-eyebrow">{eyebrow}</span>}
       <h1>{title}</h1>
-      {description && <p className="admin-page-description">{description}</p>}
+      {meta && <p className="admin-page-meta">{meta}</p>}
     </div>
     {actions && <div className="admin-page-actions">{actions}</div>}
   </div>;

@@ -94,23 +94,18 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
   return (
         <div className="admin-card admin-editor-section" id="article-sections">
           <div className="admin-card-header">
-            <h3 className="admin-card-title">正文小节与区块 <span className="admin-label-desc">{sections.length} 个小节</span></h3>
+            <h3 className="admin-card-title">正文小节</h3>
             <button
               type="button"
               className="admin-btn admin-btn-secondary admin-btn-sm"
               onClick={handleAddSection}
             >
               <Plus size={14} />
-              <span>添加小节 (Section)</span>
+              <span>添加小节</span>
             </button>
           </div>
 
-          {sections.length === 0 ? (
-            <p style={{ color: 'var(--admin-text-muted)', fontSize: '13px', margin: 0 }}>
-              暂无小节内容。点击右上角“添加小节”开始编写正文。
-            </p>
-          ) : (
-            sections.map((section, idx) => (
+          {sections.map((section, idx) => (
               <div key={idx} className="admin-section-block">
                 <div className="admin-section-header">
                   <span className="admin-section-title">小节 #{idx + 1}{section.heading ? ` · ${section.heading}` : ''}</span>
@@ -150,12 +145,11 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
 
                 {/* Heading */}
                 <div className="admin-form-group">
-                  <label className="admin-label" htmlFor={`article-section-${idx}-heading`}>小节标题 (Heading, 可选)</label>
+                  <label className="admin-label" htmlFor={`article-section-${idx}-heading`}>小节标题</label>
                   <input
                     type="text"
                     id={`article-section-${idx}-heading`}
                     className="admin-input"
-                    placeholder="例如：一、什么是真实的问题？"
                     value={section.heading || ''}
                     onChange={(e) => handleSectionFieldChange(idx, 'heading', e.target.value)}
                   />
@@ -163,11 +157,11 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
 
                 {/* Body Paragraphs */}
                 <div className="admin-form-group">
-                  <label className="admin-label" htmlFor={`article-section-${idx}-body`}>段落正文 (Body Paragraphs, 空行分隔)</label>
+                  <label className="admin-label" htmlFor={`article-section-${idx}-body`}>段落正文</label>
                   <textarea
                     id={`article-section-${idx}-body`}
                     className="admin-textarea"
-                    placeholder="输入段落文字。双次回车（空行）会自动拆分为独立的段落..."
+                    placeholder="段落之间留一空行"
                     value={section.body?.join('\n\n') || ''}
                     onChange={(e) => handleBodyChange(idx, e.target.value)}
                     rows={4}
@@ -192,7 +186,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                     aria-pressed={section.quote !== undefined}
                   >
                     <QuoteIcon size={13} />
-                    <span>{section.quote !== undefined ? '移除引述' : '插入引述 (Quote)'}</span>
+                    <span>{section.quote !== undefined ? '移除引述' : '插入引述'}</span>
                   </button>
                   <button
                     type="button"
@@ -201,7 +195,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                     aria-pressed={Boolean(section.callout)}
                   >
                     <HelpCircle size={13} />
-                    <span>{section.callout ? '移除提示框' : '插入提示 (Callout)'}</span>
+                    <span>{section.callout ? '移除提示框' : '插入提示'}</span>
                   </button>
                 </div>
 
@@ -211,7 +205,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                   <div className="admin-editor-subblock">
                     <div className="admin-grid-2">
                       <div className="admin-form-group">
-                        <label className="admin-label" htmlFor={`article-section-${idx}-language`}>语言 (Language)</label>
+                        <label className="admin-label" htmlFor={`article-section-${idx}-language`}>语言</label>
                         <input
                           id={`article-section-${idx}-language`}
                           type="text"
@@ -227,7 +221,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                         />
                       </div>
                       <div className="admin-form-group">
-                        <label className="admin-label" htmlFor={`article-section-${idx}-filename`}>文件名 (Filename, 可选)</label>
+                        <label className="admin-label" htmlFor={`article-section-${idx}-filename`}>文件名</label>
                         <input
                           id={`article-section-${idx}-filename`}
                           type="text"
@@ -244,7 +238,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                       </div>
                     </div>
                     <div className="admin-form-group" style={{ marginBottom: 0 }}>
-                      <label className="admin-label" htmlFor={`article-section-${idx}-snippet`}>代码内容 (Snippet)</label>
+                      <label className="admin-label" htmlFor={`article-section-${idx}-snippet`}>代码内容</label>
                       <textarea
                         id={`article-section-${idx}-snippet`}
                         className="admin-textarea"
@@ -265,12 +259,11 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                 {/* Quote Editor */}
                 {section.quote !== undefined && (
                   <div className="admin-form-group" style={{ marginBottom: '12px' }}>
-                    <label className="admin-label" htmlFor={`article-section-${idx}-quote`}>引用名言 / 金句 (Quote)</label>
+                    <label className="admin-label" htmlFor={`article-section-${idx}-quote`}>引用名言 / 金句</label>
                     <input
                       id={`article-section-${idx}-quote`}
                       type="text"
                       className="admin-input"
-                      placeholder="“先找到钉子，再去挑选最适合的锤子；而不是举着锤子满世界找钉子。”"
                       value={section.quote}
                       onChange={(e) => handleSectionFieldChange(idx, 'quote', e.target.value)}
                     />
@@ -316,8 +309,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                   </div>
                 )}
               </div>
-            ))
-          )}
+          ))}
         </div>
 
   );

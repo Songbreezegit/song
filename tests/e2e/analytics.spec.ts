@@ -183,7 +183,7 @@ test('analytics loading, errors and missing migration remain truthful and recove
   await expect(page.getByRole('heading', { name: '访问统计尚未启用', exact: true })).toBeVisible();
   await expect(page.getByTestId('period-views')).toHaveText('—');
   await expect(page.getByTestId('total-views')).toHaveText('—');
-  await expect(page.getByRole('heading', { name: '每篇内容的表现', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '内容点击排行', exact: true })).toHaveCount(0);
   state.analyticsMissing = false;
   state.analyticsError = true;
   await page.getByRole('button', { name: '刷新仪表盘', exact: true }).click();
@@ -230,7 +230,7 @@ test('leaving the public site for admin and returning through SPA history begins
   await expect(page.getByRole('dialog')).toContainText('Analytics article');
   await expect.poll(() => counts(state)).toEqual({ pageViews: 1, projects: 0, articles: 1 });
   await navigateWithinApp(page, '/admin/login');
-  await expect(page.getByRole('heading', { name: '松屿 · 后台管理', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '后台登录', exact: true })).toBeVisible();
   expect(counts(state)).toEqual({ pageViews: 1, projects: 0, articles: 1 });
   await page.goBack();
   await expect(page).toHaveURL(/\/zh\/\?note=analytics-article$/);
@@ -257,7 +257,7 @@ test('rapid date changes discard older snapshots and never label them with the n
   await page.getByLabel('统计时段', { exact: true }).selectOption('90');
   await expect.poll(() => requests).toEqual([30, 7, 90]);
   await expect(page.getByTestId('period-views')).toHaveText('…');
-  await expect(page.getByRole('heading', { name: '每篇内容的表现', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '内容点击排行', exact: true })).toHaveCount(0);
   releases.get(90)!();
   await expect(page.getByTestId('period-views')).toHaveText('900');
   for (const days of [7, 30]) {

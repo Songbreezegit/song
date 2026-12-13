@@ -78,13 +78,13 @@ export const PROFILE = {
   tagline: '松屿 builds useful things.',
   siteIntro: '写代码，做产品，探索有趣的技术与设计。喜欢极简、高效和有温度的数字体验。',
   currently: {
-    text: 'Building small tools for a brighter day.',
+    text: '正在开发日常小工具',
     building: 'SONG ISLE (个人技术内容与数字空间系统)',
     learning: 'AI × Application Development (端侧与应用实践)',
     exploring: 'Developer Tools / AI / Web & Android',
     date: '2026.09',
   },
-  basedIn: 'Chongqing, China',
+  basedIn: '中国 · 重庆',
   contact: {
     github: 'https://github.com/Songbreezegit',
     x: 'https://x.com/song_breezed',

@@ -9,7 +9,7 @@ const config = { label: '项目', load: fetchAllProjects, remove: deleteProject,
 
 export function AdminProjects() {
   const collection = useContentCollection<ProjectRecord>(config);
-  return <ContentCollection label="项目" description="整理作品与工具，快速找到草稿并发布到作品集。"
+  return <ContentCollection label="项目"
     icon={FolderKanban} basePath="/admin/projects" records={collection.data} loading={collection.loading}
     error={collection.error} feedback={collection.feedback} pendingKey={collection.pendingKey}
     onReload={collection.reload} onStatusChange={collection.changeStatus} onDelete={collection.remove}

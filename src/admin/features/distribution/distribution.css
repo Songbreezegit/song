@@ -3,10 +3,10 @@
 .distribution-tab:hover { background: var(--admin-surface-subtle); }
 .distribution-tab.is-active { color: var(--admin-primary-soft-ink); background: var(--admin-primary-soft); }
 .distribution-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
-.distribution-metric { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); color: var(--admin-text-primary); }
-.distribution-metric > span { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--admin-text-secondary); }
-.distribution-metric strong { font-size: 36px; line-height: 1.4; font-weight: 650; margin: 10px 0 4px; }
-.distribution-metric small { font-size: 11px; color: var(--admin-text-secondary); }
+.distribution-metric { display: flex; flex-direction: column; align-items: flex-start; padding: 24px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--admin-radius); color: var(--admin-text-primary); }
+.distribution-metric:hover { border-color: var(--admin-primary); }
+.distribution-metric > span { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--admin-text-secondary); }
+.distribution-metric strong { font-size: 30px; line-height: 1.3; font-weight: 650; margin-top: 8px; }
 .distribution-ready { color: var(--admin-primary-soft-ink); background: var(--admin-primary-soft); }
 .distribution-project-filter { padding: 0 22px 18px; display: flex; align-items: center; gap: 12px; max-width: 340px; }
 .distribution-project-filter > span { white-space: nowrap; }
@@ -41,14 +41,14 @@ small.distribution-secondary { display: block; margin-top: 4px; }
 .distribution-leave-dialog { width: min(420px, calc(100% - 32px)); margin: auto; color: var(--admin-text-primary); }
 .distribution-leave-dialog::backdrop { background: var(--admin-overlay); }
 .distribution-leave-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-@media (min-width: 901px) and (max-width: 1300px) { .admin-top-nav-item { padding-inline: 10px; } }
 @media (max-width: 1150px) { .distribution-account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .distribution-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .distribution-metrics { grid-template-columns: 1fr; gap: 10px; }
-  .distribution-metric { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; }
-  .distribution-metric strong { grid-column: 2; grid-row: 1 / 3; font-size: 30px; margin: 0; }
+  .distribution-metric { padding: 14px 16px; flex-direction: row; justify-content: space-between; align-items: center; }
+  .distribution-metric strong { font-size: 25px; margin: 0; }
   .distribution-account-grid { grid-template-columns: 1fr; padding: 4px 14px 18px; }
-  .distribution-tab { padding: 8px 10px; font-size: 12px; }
+  .distribution-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin-bottom: 18px; }
+  .distribution-tab { padding: 8px 0; font-size: 12px; flex-direction: column; gap: 5px; text-align: center; }
   .distribution-project-filter { padding-inline: 16px; }
   .distribution-workspace .admin-editor-layout > div, .distribution-workspace .admin-editor-layout > section, .distribution-workspace .admin-editor-layout > aside { width: 100%; min-width: 0; }
   .distribution-media-picker .admin-collection-pagination { gap: 10px; flex-wrap: wrap; }

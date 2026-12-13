@@ -70,28 +70,29 @@ export function WorkSection({
           ))}
         </div>
 
-        <div className="work-tail">
-          <Asset
-            name="work-slogan-small-projects"
-            className="work-slogan"
-            alt={t('work.sloganAlt')}
-          />
-          <div className="work-more">
-            <p className="small-label">{t('work.moreBadge')}</p>
-            <button
-              className="text-link"
-              aria-expanded={expanded}
-              aria-controls="more-projects"
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? t('work.collapse') : t('work.moreCount', { count: other.length })}
-              {expanded ? <ArrowDown size={18} /> : <ArrowRight size={18} />}
-            </button>
+        {other.length > 0 && (
+          <div className="work-tail">
+            <Asset
+              name="work-slogan-small-projects"
+              className="work-slogan"
+              alt={t('work.sloganAlt')}
+            />
+            <div className="work-more">
+              <button
+                className="text-link"
+                aria-expanded={expanded}
+                aria-controls="more-projects"
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? t('work.collapse') : t('work.moreCount', { count: other.length })}
+                {expanded ? <ArrowDown size={18} /> : <ArrowRight size={18} />}
+              </button>
+            </div>
+            <Asset name="work-badge-open-source" className="work-source" />
           </div>
-          <Asset name="work-badge-open-source" className="work-source" />
-        </div>
+        )}
 
-        <div id="more-projects" hidden={!expanded} className="project-archive">
+        <div id="more-projects" hidden={!expanded || !other.length} className="project-archive">
           {other.map((p) => (
             <ProjectCard
               key={p.id}

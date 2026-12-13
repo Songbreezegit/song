@@ -84,8 +84,7 @@ export function NotesSection({
         </div>
 
         <div className="notes-bottom">
-          <div>
-            <p className="small-label">{t('notes.archiveBadge')}</p>
+          {dataList.length > 4 && (
             <button
               className="text-link"
               aria-expanded={expanded}
@@ -95,7 +94,7 @@ export function NotesSection({
               {expanded ? t('notes.collapse') : t('notes.browseAll', { count: dataList.length })}
               <ArrowRight size={18} />
             </button>
-          </div>
+          )}
           <Asset
             name="notes-slogan-small-notes"
             className="notes-slogan"
@@ -103,7 +102,7 @@ export function NotesSection({
           />
         </div>
 
-        <div id="notes-archive" hidden={!expanded}>
+        <div id="notes-archive" hidden={!expanded || dataList.length <= 4}>
           <div className="note-filters" aria-label={t('notes.filterAria')}>
             {categories.map((c) => {
               const isAll = c === allLabel;

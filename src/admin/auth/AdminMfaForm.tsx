@@ -24,8 +24,8 @@ export function AdminMfaForm() {
   const cancel = () => action.run('logout', logout, { onSuccess: () => { setCode(''); setEnrollment(null); } });
 
   return <>
-    <h2>{needsEnrollment ? '绑定身份验证器' : '二次验证'}</h2>
-    <p className="admin-label-desc">{needsEnrollment ? '使用手机身份验证器扫描二维码，然后输入生成的验证码。请妥善备份验证器，避免丢失手机后无法登录。' : '请输入身份验证器中当前显示的 6 位验证码。'}</p>
+    <h1>{needsEnrollment ? '绑定身份验证器' : '二次验证'}</h1>
+    {needsEnrollment && <p className="admin-mfa-hint">{enrollment ? '用身份验证器扫码并备份密钥。' : '请准备好手机上的身份验证器。'}</p>}
     <AdminFeedback feedback={action.feedback} />
     {needsEnrollment && !enrollment ? <button className="admin-btn admin-btn-primary" disabled={pending} onClick={beginEnrollment}>开始绑定</button> : <form onSubmit={submit}>
       {enrollment && <div className="admin-mfa-setup">
@@ -44,7 +44,9 @@ export function AdminMfaForm() {
       </div>
       <button className="admin-btn admin-btn-primary" type="submit" disabled={pending}>{pending ? '正在验证...' : needsEnrollment ? '确认绑定并进入后台' : '验证并进入后台'}</button>
     </form>}
-    <p className="admin-label-desc">验证器丢失时，请通过 Supabase 项目控制台恢复账号的 MFA，然后重新绑定。</p>
+    {!needsEnrollment && <details className="admin-mfa-help"><summary>无法使用验证器？</summary>
+      在 Supabase 项目控制台恢复账号的 MFA 后重新绑定。
+    </details>}
     <button className="admin-btn admin-btn-secondary" disabled={pending} onClick={cancel}>退出并返回登录</button>
   </>;
 }

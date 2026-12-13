@@ -9,7 +9,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
         <div className="admin-grid-2 admin-editor-section" id="project-cover">
           <div className="admin-card">
             <div className="admin-card-header">
-              <h3 className="admin-card-title">相关链接 (Links)</h3>
+              <h3 className="admin-card-title">相关链接</h3>
             </div>
             <div className="admin-form-group">
               <label className="admin-label" htmlFor="github-url">GitHub 仓库链接</label>
@@ -37,7 +37,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
 
           <div className="admin-card">
             <div className="admin-card-header">
-              <h3 className="admin-card-title">封面图片 (Cover Image)</h3>
+              <h3 className="admin-card-title">封面图片</h3>
             </div>
 
             {coverUrl ? (
@@ -83,7 +83,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
             )}
 
             <div>
-              <div className="admin-form-group"><label className="admin-label" htmlFor="project-cover-url">封面图片链接</label><input id="project-cover-url" className="admin-input" type="text" inputMode="url" placeholder="https://... 或 /assets/..." value={draft.cover_image} onChange={event => setField('cover_image', event.target.value)} /><p className="admin-label-desc">可粘贴媒体库链接，或直接上传图片。</p></div>
+              <div className="admin-form-group"><label className="admin-label" htmlFor="project-cover-url">封面图片链接</label><input id="project-cover-url" className="admin-input" type="text" inputMode="url" placeholder="https://... 或 /assets/..." value={draft.cover_image} onChange={event => setField('cover_image', event.target.value)} /></div>
               <label className="admin-btn admin-btn-secondary admin-btn-sm" style={{ cursor: 'pointer' }}>
                 <Upload size={14} />
                 <span>{uploadingCover ? '上传中...' : '上传新封面图片'}</span>
@@ -97,7 +97,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
                 />
               </label>
               <div className="admin-label-desc" style={{ marginTop: '6px' }}>
-                支持 JPG, JPEG, PNG, WEBP 格式，最大 5MB
+                JPG / PNG / WebP，最大 5 MB
               </div>
             </div>
           </div>

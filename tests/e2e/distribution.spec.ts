@@ -188,6 +188,9 @@ test('collection search, status, type, project, sorting and pagination survive e
   await expect(page.getByLabel('标题 *')).toHaveValue('内容 11');
   await page.getByRole('link', { name: '返回列表' }).click();
   await expect(page.getByRole('link', { name: '内容 11', exact: true })).toBeVisible();
+  await expect(page.getByLabel('搜索分发内容', { exact: true })).toHaveValue('内容');
+  await expect(page.getByRole('button', { name: /^待发布/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('分发内容排序')).toHaveValue('title-asc');
   await expect(page.getByLabel('分发内容类型')).toHaveValue('article');
   await expect(page.getByLabel('分发内容关联项目')).toHaveValue('project-a');
   await expect(page).toHaveURL(/page=2/);
