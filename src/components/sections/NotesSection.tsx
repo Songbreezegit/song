@@ -23,6 +23,22 @@ export function NotesSection({
   const allLabel = t('notes.allCategory');
   const [filter, setFilter] = useState('ALL');
 
+  function selectFilter(button: HTMLButtonElement, next: string) {
+    if (filter === next) return;
+    const previous = button.parentElement?.querySelector('[aria-pressed="true"]');
+    if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const from = previous.getBoundingClientRect();
+      const to = button.getBoundingClientRect();
+      // Slide within a row. After a line break, bring the pill in locally.
+      const sameRow = Math.abs(to.top - from.top) < 2;
+      const offset = from.left - to.left + (from.width - to.width) / 2;
+      button.style.setProperty('--filter-from', sameRow
+        ? `translateX(${offset}px) scaleX(${from.width / to.width})`
+        : 'translateY(5px) scale(.9)');
+    }
+    setFilter(next);
+  }
+
   const resolvedArticles = useMemo(() => {
     return articles.map((a) => resolveArticle(a, language));
   }, [articles, language]);
@@ -102,7 +118,7 @@ export function NotesSection({
           />
         </div>
 
-        <div id="notes-archive" hidden={!expanded || dataList.length <= 4}>
+        <div id="notes-archive" hidden={!expanded || dataList.length <= 4} inert={!expanded}>
           <div className="note-filters" aria-label={t('notes.filterAria')}>
             {categories.map((c) => {
               const isAll = c === allLabel;
@@ -111,14 +127,14 @@ export function NotesSection({
                 <button
                   key={c}
                   aria-pressed={isSelected}
-                  onClick={() => setFilter(isAll ? 'ALL' : c)}
+                  onClick={event => selectFilter(event.currentTarget, isAll ? 'ALL' : c)}
                 >
                   {c}
                 </button>
               );
             })}
           </div>
-          <div className="note-archive-list">
+          <div className="note-archive-list" key={filter}>
             {archive.length ? (
               archive.map((a) => <NoteCard key={a.id} article={a} onSelect={onSelectArticle} />)
             ) : (

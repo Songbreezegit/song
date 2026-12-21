@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/sections/HeroSection';
@@ -24,6 +24,7 @@ export function App() {
   const { section } = useParams<{ section?: string }>();
   const [ready, setReady] = useState(false);
   const [activeSection, setActiveSection] = useState(() => section || 'home');
+  const previousSection = useRef(section);
 
   const { projects, loading: projectsLoading, error: projectsError, refresh: refreshProjects } = useProjects();
   const { articles, loading: articlesLoading, error: articlesError, refresh: refreshArticles } = useArticles();
@@ -77,12 +78,9 @@ export function App() {
 
   useEffect(() => {
     if (!ready) return;
-    if (section && ['work', 'notes', 'about', 'contact'].includes(section)) {
-      const el = document.getElementById(section);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
+    // Let the root scroll-behavior handle reduced motion, including browser Back.
+    if (section || previousSection.current) document.getElementById(section || 'home')?.scrollIntoView();
+    previousSection.current = section;
   }, [section, ready]);
 
   return (
