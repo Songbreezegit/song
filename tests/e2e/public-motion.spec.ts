@@ -1,0 +1,154 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const local = 'http://127.0.0.1:5175/zh/';
+const errors = new WeakMap<Page, string[]>();
+
+test.beforeEach(async ({ page }) => {
+  const problems: string[] = [];
+  errors.set(page, problems);
+  page.on('pageerror', error => problems.push(error.message));
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+  await page.addInitScript(() => sessionStorage.setItem('song-isle-intro', 'seen'));
+});
+
+test.afterEach(({ page }) => expect(errors.get(page)).toEqual([]));
+
+async function animationLog(page: Page) {
+  const animations: string[] = [];
+  await page.exposeFunction('logMotion', (name: string) => animations.push(name));
+  await page.addInitScript(() => {
+    document.addEventListener('animationstart', event => {
+      if (event.animationName.startsWith('isle-')) {
+        void (window as Window & { logMotion?: (name: string) => void }).logMotion?.(event.animationName);
+      }
+    });
+  });
+  return animations;
+}
+
+test('hero draws once, CTA stays in the same document and project details return focus', async ({ page }) => {
+  const animations = await animationLog(page);
+  await page.goto(local);
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  await expect.poll(() => animations).toEqual(expect.arrayContaining(['isle-ray', 'isle-underline', 'isle-orbit', 'isle-nap']));
+  const origin = await page.evaluate(() => performance.timeOrigin);
+  await page.locator('.hero-copy .cta').first().click();
+  await expect(page).toHaveURL(local + 'work');
+  await expect.poll(() => page.locator('#work').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+  await expect(page.locator('#main-nav [href="/zh/work"]')).toHaveAttribute('aria-current', 'location');
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goForward();
+  await expect.poll(() => page.locator('#work').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  const project = page.locator('.project-grid .project-link').first();
+  await project.focus();
+  await expect(project.locator('h3 span')).toHaveCSS('background-size', '100% 2px');
+  await project.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect.poll(() => animations).toContain('isle-detail');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => animations).toContain('isle-dismiss');
+  await expect(project).toBeFocused();
+  expect(animations.filter(name => name === 'isle-underline')).toHaveLength(1);
+});
+
+test('mobile menu, archive filtering and reading progress work together', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const animations = await animationLog(page);
+  await page.goto(local);
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  await page.locator('.menu-toggle').click();
+  await expect.poll(() => animations).toContain('isle-menu');
+  await page.locator('#main-nav a[href="/zh/notes"]').click();
+  await expect(page.locator('#main-nav')).toBeHidden();
+  await expect.poll(() => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  await page.locator('.notes-bottom button').click();
+  const filter = page.locator('.note-filters button').filter({ hasText: '设计' });
+  const firstRow = page.locator('.note-archive-list .note-row').first();
+  await expect(firstRow).toHaveCSS('animation-name', 'isle-rise');
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => animations).toContain('isle-filter');
+  await expect(page.locator('.note-archive-list .note-meta').first()).toContainText('设计');
+  await expect(firstRow).toHaveCSS('animation-name', 'isle-rise');
+  await page.locator('.note-stack button').first().click();
+  const body = page.locator('.detail-body');
+  await expect(body).toBeVisible();
+  expect(await body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  if (await page.evaluate(() => CSS.supports('timeline-scope: --reading') && CSS.supports('animation-timeline: scroll()'))) {
+    await body.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
+    await expect.poll(() => page.locator('.detail-header').evaluate(el => {
+      const transform = getComputedStyle(el, '::after').transform;
+      return Math.round(new DOMMatrixReadOnly(transform).a * 10);
+    })).toBe(5);
+  }
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('reduced motion skips entrance, interaction effects and smooth scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const animations = await animationLog(page);
+  await page.goto(local);
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  await expect(page.locator('.hero-copy')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.hero-ink')).toBeHidden();
+  await page.locator('.hero-cat').click();
+  await expect(page.locator('.hero-ink')).toBeHidden();
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+  await page.locator('.hero-copy .cta').first().click();
+  await expect(page.locator('#work')).toBeInViewport();
+  await page.locator('.project-stage').first().hover({ position: { x: 40, y: 30 } });
+  await expect(page.locator('.project-tilt').first()).toHaveCSS('transform', 'none');
+  await page.locator('.project-grid .project-link').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(animations).toEqual([]);
+});
+
+test('the cat reacts repeatedly and covers return to rest after the pointer leaves', async ({ page }) => {
+  const animations = await animationLog(page);
+  await page.goto(local);
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  const cat = page.getByRole('button', { name: '摸摸小猫' });
+  await cat.hover();
+  const hintOpacity = () => cat.evaluate(el => getComputedStyle(el, '::after').opacity);
+  await expect.poll(hintOpacity).toBe('1');
+  await cat.click();
+  await expect.poll(() => animations.filter(name => name === 'isle-heart').length).toBe(3);
+  await expect.poll(hintOpacity).toBe('0');
+  await cat.press('Enter');
+  await expect.poll(() => animations.filter(name => name === 'isle-heart').length).toBe(6);
+
+  const stage = page.locator('.project-stage').first();
+  const cover = stage.locator('.project-tilt');
+  await stage.hover({ position: { x: 32, y: 30 } });
+  await expect(cover).toHaveCSS('transform', /matrix3d/);
+  await page.mouse.move(0, 0);
+  await expect(cover).toHaveCSS('transform', 'none');
+  const more = page.locator('[aria-controls="more-projects"]');
+  await more.click();
+  await expect(page.locator('#more-projects')).toBeVisible();
+  await more.click();
+  await expect(page.locator('#more-projects')).toBeHidden();
+});
+
+test.describe('touch gestures', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('tap the cat or a project without triggering mouse tilt', async ({ page }) => {
+    await page.goto(local);
+    await expect(page.locator('.site-loader')).toHaveCount(0);
+    await page.locator('.hero-cat').tap();
+    await expect(page.locator('.cat-hearts path')).toHaveCount(3);
+    const stage = page.locator('.project-stage').first();
+    await stage.tap();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(stage.locator('.project-tilt')).toHaveCSS('transform', 'none');
+    await page.locator('.detail-header button').tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+});

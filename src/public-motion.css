@@ -1,0 +1,227 @@
+/* The SVG and cat button share the coordinate system of the illustration. */
+.hero-person { position: relative; }
+.hero-ink { display: none; }
+.hero-cat {
+  position: absolute; left: 46%; top: 39%; width: 26%; height: 13%; min-height: 44px;
+  background: transparent; border: 0; padding: 0; border-radius: 50%; touch-action: manipulation;
+}
+.hero-cat::after {
+  content: '♥'; position: absolute; left: 30%; bottom: 98%; font-size: clamp(16px, 1.7vw, 24px);
+  color: #ce6458; opacity: 0; pointer-events: none;
+}
+.hero-cat:focus-visible::after, .hero-cat:active::after { opacity: 1; }
+.sky-sparks path, .cat-hearts path { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cat-hearts { fill: #fa9e8f; stroke: #ad4d49; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-entering :is(.hero-copy, .hero-art) { opacity: 0; }
+  .is-ready .hero-copy > .eyebrow,
+  .is-ready .hero-copy h1 > span,
+  .is-ready .hero-description,
+  .is-ready .hero-copy .cta-row,
+  .is-ready .hero-meta {
+    animation: isle-rise 520ms var(--ease) backwards;
+  }
+  .is-ready .hero-copy h1 > .hero-name { animation-delay: 50ms; }
+  .is-ready .hero-copy h1 > span:nth-child(2) { animation-delay: 110ms; }
+  .is-ready .hero-copy h1 > .hero-last { animation-delay: 170ms; }
+  .is-ready .hero-description { animation-delay: 230ms; }
+  .is-ready .hero-copy .cta-row { animation-delay: 280ms; }
+  .is-ready .hero-meta { animation-delay: 330ms; }
+  .is-ready .hero-art { animation: isle-illustration 760ms 90ms var(--ease) backwards; }
+  .is-ready .hero-rays path { stroke-dasharray: 1; animation: isle-ray 240ms 340ms var(--ease) backwards; }
+  .is-ready .hero-rays path:nth-child(2) { animation-delay: 415ms; }
+  .is-ready .hero-rays path:nth-child(3) { animation-delay: 490ms; }
+  .is-ready .hero-last::after { transform-origin: left; animation: isle-underline 480ms 460ms var(--ease) backwards; }
+
+  .is-ready .hero-ink { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--sage); }
+  .hero-ink :is(.orbit-trace, .orbit-ripple, .cat-nap path) { opacity: 0; }
+  .orbit-trace { stroke-width: 17; stroke-dasharray: 1 110; animation: isle-orbit 780ms 540ms ease-in; }
+  .orbit-far { animation: isle-orbit 260ms 1480ms ease-out; }
+  .orbit-ripple { transform-box: fill-box; transform-origin: center; animation: isle-ring 620ms 1660ms ease-out; }
+  .cat-nap path { animation: isle-nap 1500ms 1120ms ease-in-out; }
+  .cat-nap path + path { animation-delay: 1370ms; }
+  .sky-sparks path { animation: isle-twinkle 1050ms 710ms var(--ease); }
+  .sky-sparks path:nth-child(2) { animation-delay: 880ms; }
+  .sky-sparks path:last-child { animation-delay: 1750ms; }
+  .is-petted .cat-nap path { animation: none; }
+  .is-petted .cat-hearts path { animation: isle-heart 1150ms ease-out; }
+  .is-petted .cat-hearts path:nth-child(2) { animation-delay: 140ms; }
+  .is-petted .cat-hearts path:last-child { animation-delay: 260ms; }
+  .hero-cat:has(+ .hero-ink.is-petted)::after { opacity: 0; }
+
+  /* Pick up the hand-drawn stroke from the opening title as each chapter arrives. */
+  .section .is-visible h2 .sage-text {
+    background: linear-gradient(currentColor, currentColor) left 97% / 0 .038em no-repeat;
+    animation: isle-line 540ms 280ms var(--ease) forwards;
+  }
+  .about-grid .is-visible > .asset { animation: isle-stamp 500ms 140ms var(--ease) backwards; }
+  .copy-status:not(:empty), .email-link .lucide-check { animation: isle-stamp 320ms var(--ease); }
+  .email-link:focus-within > .asset { animation: isle-sprout 520ms var(--ease); }
+  @supports (animation-timeline: view()) {
+    :is(.work-illustration, .notes-illustration, .about-illustration, .contact-illustration) > img {
+      animation: isle-drift auto linear both;
+      animation-timeline: view();
+    }
+  }
+
+  /* Respond to focus as well as hover. The controls keep their original hit areas. */
+  .site :is(.cta, .icon-button, .project-link, .note-filters button) { transition: scale 180ms var(--ease), transform var(--fast) var(--ease), background var(--fast), color var(--fast); }
+  .site :is(.cta, .icon-button, .note-filters button):active { scale: .95; }
+  .project-link:active { scale: .988; }
+  .project-copy h3 span {
+    background: linear-gradient(var(--sage), var(--sage)) no-repeat left bottom / 0 2px;
+    transition: background-size 360ms var(--ease);
+  }
+  .project-link:focus-visible .project-copy h3 span { background-size: 100% 2px; }
+  .note-featured button:focus-visible .note-sprout { animation: isle-sprout 620ms var(--ease); }
+  .note-sprout { transform-origin: 50% 88%; }
+  .site .text-link[aria-expanded] svg { transition: rotate var(--normal) var(--ease), transform var(--normal) var(--ease); }
+  .site .text-link[aria-expanded="true"] svg { rotate: 90deg; }
+  .note-filters button { position: relative; isolation: isolate; }
+  .note-filters button[aria-pressed="true"] { background: transparent; border-color: transparent; }
+  .note-filters button[aria-pressed="true"]::before {
+    content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--ink);
+    animation: isle-filter 290ms var(--ease); pointer-events: none;
+  }
+  @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    :is(#more-projects, #notes-archive) {
+      interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 12px;
+      transition: height 390ms var(--ease), opacity 190ms ease, display 390ms allow-discrete;
+    }
+    :is(#more-projects, #notes-archive)[hidden] { height: 0; opacity: 0; }
+    @starting-style {
+      :is(#more-projects, #notes-archive):not([hidden]) { height: 0; opacity: 0; }
+    }
+  }
+
+  .note-archive-list > *, .project-archive:not([hidden]) > *, .about-details[open] .about-details-grid {
+    animation: isle-rise 350ms var(--ease) backwards;
+  }
+  :is(.note-archive-list, .project-archive) > :nth-child(2) { animation-delay: 45ms; }
+  :is(.note-archive-list, .project-archive) > :nth-child(3) { animation-delay: 90ms; }
+  :is(.note-archive-list, .project-archive) > :nth-child(n+4) { animation-delay: 135ms; }
+  .site :is(.reveal, .project-archive > *, .note-archive-list > *, .cta-row):focus-within { animation: none; transition: none; }
+  .detail-dialog[open] { animation: isle-detail 360ms var(--ease); }
+  .detail-dialog[open]::backdrop { animation: isle-veil 220ms ease-out; }
+  .detail-dialog[data-closing] { animation: isle-dismiss 170ms ease-in forwards; }
+  .detail-dialog[data-closing]::backdrop { animation: isle-veil 170ms ease-in reverse forwards; }
+  .detail-dialog .detail-header button svg { transition: rotate var(--normal) var(--ease); }
+  .detail-dialog .detail-header button:is(:hover, :focus-visible) svg { rotate: 90deg; }
+
+  @media (min-width: 801px) {
+    .site-header nav a[aria-current]::after { animation: isle-nav-dot 360ms var(--ease); }
+  }
+
+  @media (max-width: 800px) {
+    .site-header nav.nav-open { animation: isle-menu 270ms var(--ease); }
+    .site-header nav.nav-open a { animation: isle-rise 300ms 55ms var(--ease) backwards; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site .cta { position: relative; isolation: isolate; overflow: hidden; }
+    .site .cta::before {
+      content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
+      background: color-mix(in srgb, var(--sage) 32%, transparent);
+      clip-path: circle(0% at 0% 100%); transition: clip-path 430ms var(--ease);
+    }
+    .site .cta:hover::before { clip-path: circle(115% at 0% 100%); }
+    .site .cta:hover svg { animation: isle-arrow 440ms var(--ease); }
+    .email-link:hover > .asset { animation: isle-sprout 540ms var(--ease); }
+    .about-grid .is-visible > .asset { transition: rotate 360ms var(--ease), translate 360ms var(--ease); }
+    .about-grid .is-visible:hover > .asset { rotate: 7deg; translate: 0 -5px; }
+    .hero-cat::after { transition: opacity var(--fast), translate var(--fast); translate: 0 6px; }
+    .hero-cat:hover::after { opacity: 1; translate: 0 -2px; }
+    .project-tilt {
+      position: relative; border-radius: var(--work-cover-radius);
+      pointer-events: none;
+      transition: transform 520ms var(--ease), box-shadow 350ms var(--ease);
+    }
+    .project-stage:hover .project-tilt {
+      transform: perspective(1050px) rotateX(calc((.5 - var(--cover-y, .5)) * 7deg)) rotateY(calc((var(--cover-x, .5) - .5) * 8deg));
+      transition-duration: 150ms, 350ms;
+      box-shadow: 0 16px 28px -15px rgb(19 35 32 / .32);
+    }
+    .project-tilt::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+      background: radial-gradient(ellipse 55% 72% at calc(var(--cover-x, .5) * 100%) calc(var(--cover-y, .5) * 100%), #fff4, transparent);
+      opacity: 0; transition: opacity 240ms;
+    }
+    .project-stage:hover .project-tilt::after { opacity: 1; }
+    .project-link:hover .project-copy h3 span { background-size: 100% 2px; }
+    .note-featured button:hover .note-sprout { animation: isle-sprout 620ms var(--ease); }
+    .note-featured button:hover .text-link svg, .note-row button:hover h3 svg { transform: translate(3px, -3px); }
+    .site-header nav a:not(.nav-admin-link)::before {
+      content: ""; position: absolute; height: 2px; inset: auto 0 12px; background: var(--sage);
+      transform: scaleX(0); transition: transform 240ms var(--ease); transform-origin: left;
+    }
+    .site-header nav a:not([aria-current]):hover::before { transform: scaleX(1); }
+    .site-footer .text-link:hover svg { transform: translateY(-4px); }
+  }
+
+  /* Scoped to the page and the inner reading pane, with no JS scroll handlers. */
+  @supports (animation-timeline: scroll()) and (timeline-scope: --reading) {
+    .site-header::after, .detail-header::after {
+      content: ""; position: absolute; inset: auto 0 -1px; height: 2px; pointer-events: none;
+      background: var(--sage); transform-origin: left; transform: scaleX(0);
+      animation: isle-progress auto linear both;
+      animation-timeline: scroll(root block);
+    }
+    .detail-shell { timeline-scope: --reading; }
+    .detail-body { scroll-timeline: --reading block; }
+    .detail-header { position: relative; }
+    .detail-header::after { animation-timeline: --reading; }
+  }
+}
+
+@keyframes isle-rise { from { opacity: 0; transform: translateY(15px); } }
+@keyframes isle-illustration { from { opacity: 0; transform: translateY(18px) scale(.965); } }
+@keyframes isle-ray { from { opacity: 0; stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes isle-underline { from { scale: 0 1; } }
+@keyframes isle-orbit {
+  from { opacity: 0; stroke-dashoffset: 0; }
+  15%, 88% { opacity: 1; }
+  to { opacity: 0; stroke-dashoffset: -100; }
+}
+@keyframes isle-ring { from { opacity: .75; } to { opacity: 0; transform: scale(1.55); } }
+@keyframes isle-nap {
+  from { opacity: 0; transform: translate(-8px, 12px); }
+  25%, 60% { opacity: .95; }
+  to { opacity: 0; transform: translate(8px, -24px); }
+}
+@keyframes isle-sprout {
+  25% { transform: rotate(-9deg); }
+  55% { transform: rotate(6deg); }
+  78% { transform: rotate(-2deg); }
+}
+@keyframes isle-twinkle {
+  from { opacity: 0; transform: scale(.1) rotate(-45deg); }
+  32%, 55% { opacity: .9; transform: scale(1) rotate(0); }
+  to { opacity: 0; transform: scale(.15) rotate(45deg); }
+}
+@keyframes isle-heart {
+  from { opacity: 0; transform: translateY(44px) scale(.25) rotate(-8deg); }
+  20% { opacity: 1; transform: scale(1.08) rotate(6deg); }
+  58% { opacity: 1; }
+  to { opacity: 0; transform: translate(14px, -64px) scale(.8) rotate(-10deg); }
+}
+@keyframes isle-detail { from { opacity: 0; transform: translateY(12px) scale(.92); } }
+@keyframes isle-dismiss { to { opacity: 0; transform: translateY(8px) scale(.95); } }
+@keyframes isle-veil { from { opacity: 0; } }
+@keyframes isle-menu { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes isle-nav-dot { from { transform: translateX(var(--dot-offset, 0px)); } }
+@keyframes isle-progress { to { transform: scaleX(1); } }
+@keyframes isle-filter { from { transform: var(--filter-from, scale(.94)); } }
+@keyframes isle-line { to { background-size: 100% .038em; } }
+@keyframes isle-drift { from { translate: 0 15px; } to { translate: 0 -15px; } }
+@keyframes isle-stamp {
+  from { opacity: 0; transform: rotate(-8deg) scale(.82); }
+  65% { transform: rotate(3deg) scale(1.045); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes isle-arrow {
+  0% { translate: 0; }
+  40% { translate: 16px 0; opacity: 0; }
+  41% { translate: -12px 0; opacity: 0; }
+  100% { translate: 0; opacity: 1; }
+}

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { DataState, type DataStateProps } from '../DataState';
 import { type Project, resolveProject } from '../../data/portfolioData';
 import { Asset, FloatingBadge } from '../Asset';
@@ -85,14 +85,14 @@ export function WorkSection({
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? t('work.collapse') : t('work.moreCount', { count: other.length })}
-                {expanded ? <ArrowDown size={18} /> : <ArrowRight size={18} />}
+                <ArrowRight size={18} />
               </button>
             </div>
             <Asset name="work-badge-open-source" className="work-source" />
           </div>
         )}
 
-        <div id="more-projects" hidden={!expanded || !other.length} className="project-archive">
+        <div id="more-projects" hidden={!expanded || !other.length} inert={!expanded} className="project-archive">
           {other.map((p) => (
             <ProjectCard
               key={p.id}

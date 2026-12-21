@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, X, Moon, Sun, LogIn } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Asset } from './Asset';
@@ -18,8 +18,22 @@ export function Navbar({ activeSection }: { activeSection: string }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const activeLink = useRef<HTMLAnchorElement>(null);
+  const previousLink = useRef<HTMLAnchorElement | null>(null);
   const { theme, toggleTheme } = useTheme();
   const { language, t } = useI18n();
+
+  useLayoutEffect(() => {
+    const current = activeLink.current;
+    const previous = previousLink.current;
+    previousLink.current = current;
+    if (!current || !previous || current === previous) return;
+    // Measure the rendered labels, whose widths vary between languages.
+    const from = previous.getBoundingClientRect();
+    const to = current.getBoundingClientRect();
+    const distance = from.left + from.width / 2 - (to.left + to.width / 2);
+    current.style.setProperty('--dot-offset', `${distance}px`);
+  }, [activeSection]);
 
   useEffect(() => {
     const scroll = () => setScrolled(scrollY > 12);
@@ -43,7 +57,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
     setOpen(false);
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView();
     }
   };
 
@@ -63,6 +77,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
           {SECTION_KEYS.map(({ id, key }) => (
             <Link
               key={id}
+              ref={activeSection === id ? activeLink : undefined}
               to={id === 'home' ? `/${language}/` : `/${language}/${id}`}
               aria-current={activeSection === id ? 'location' : undefined}
               onClick={() => handleNavClick(id)}

@@ -27,19 +27,26 @@ export function DetailModal({
   const [copied, setCopied] = useState('');
   const { language, t } = useI18n();
 
+  const open = Boolean(item || pending);
   useEffect(() => {
-    if (!item && !pending) return;
+    if (!open) return;
     const el = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     el?.showModal();
+    if (el && previous?.matches('.project-link, .note-row button, .note-featured button')) {
+      const trigger = previous.getBoundingClientRect();
+      const x = trigger.left + trigger.width / 2 - el.offsetLeft;
+      const y = trigger.top + trigger.height / 2 - el.offsetTop;
+      el.style.transformOrigin = `${Math.min(el.offsetWidth, Math.max(0, x))}px ${Math.min(el.offsetHeight, Math.max(0, y))}px`;
+    }
     document.body.style.overflow = 'hidden';
     return () => {
       el?.close();
       document.body.style.overflow = overflow;
       previous?.focus({ preventScroll: true });
     };
-  }, [item, pending]);
+  }, [open]);
 
   const resolvedItem = useMemo(() => {
     if (!item) return null;
@@ -52,13 +59,24 @@ export function DetailModal({
     return item;
   }, [item, language]);
 
-  if (!item && !pending) return null;
+  if (!open) return null;
 
   const article = resolvedItem && 'content' in resolvedItem ? resolvedItem : null;
   const project = resolvedItem && 'features' in resolvedItem ? resolvedItem : null;
   const release = getProjectRelease(project);
   const sourceUrl = project ? safeExternalUrl(project.githubUrl) : null;
   const websiteUrl = project ? safeExternalUrl(project.liveUrl) : null;
+
+  async function dismiss() {
+    const el = dialog.current;
+    if (!el || el.dataset.closing) return;
+    el.dataset.closing = 'true';
+    const exit = el.getAnimations().find(animation =>
+      animation instanceof CSSAnimation && animation.animationName === 'isle-dismiss');
+    // Reduced motion skips the animation. Browser navigation can also close the dialog mid-flight.
+    if (exit) await exit.finished.catch(() => {});
+    if (el.open) onClose();
+  }
 
   const copyCode = async (snippet: string) => {
     try {
@@ -76,10 +94,10 @@ export function DetailModal({
       aria-labelledby="detail-title"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        void dismiss();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) void dismiss();
       }}
     >
       <div className="detail-shell">
@@ -96,7 +114,7 @@ export function DetailModal({
           <button
             autoFocus
             className="icon-button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label={t('work.modal.closeAria')}
           >
             <X size={23} />

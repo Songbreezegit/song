@@ -33,9 +33,6 @@
 .skip-link{position:fixed;z-index:100;top:5px;left:15px;transform:translateY(-160%);background:var(--paper);padding:12px}
 .skip-link:focus{transform:none}
 .floating-badge{position:absolute;z-index:3;animation:float-badge 6s ease-in-out infinite;pointer-events:none}
-.is-entering .hero-copy,.is-entering .hero-art{opacity:0;transform:translateY(18px)}
-.hero-copy,.hero-art{transition:opacity var(--slow) var(--ease),transform var(--slow) var(--ease)}
-.is-ready .hero-art{transition-delay:90ms}
 .work-section{background:var(--work)}
 .work-heading{display:grid;grid-template-columns:1.1fr 1fr;gap:60px;align-items:center;margin-bottom:35px}
 .work-illustration{position:relative;max-width:390px;justify-self:end;margin-top:-20px}
