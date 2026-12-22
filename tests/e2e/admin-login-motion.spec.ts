@@ -110,3 +110,103 @@ test('reduced motion disables continuous login animations while keeping the orb 
     expect(state.sweepTransform).not.toBe('none');
   }
 });
+
+test.describe('mobile touch optimization', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('mobile frames the complete dial without overlap, trims layers, and responds to taps', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(err.message));
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+
+    await fixture(page);
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/admin/login');
+    await expect(page.getByRole('heading', { name: '后台登录' })).toBeVisible();
+    await page.waitForTimeout(750);
+
+    const layout = await page.evaluate(() => {
+      const art = document.querySelector('.admin-login-art')!.getBoundingClientRect();
+      const dial = document.querySelector('.admin-dial')!.getBoundingClientRect();
+      const time = document.querySelector('.admin-clock-time')!.getBoundingClientRect();
+      const meta = document.querySelector('.admin-clock-meta')!.getBoundingClientRect();
+      const visibleMotes = [...document.querySelectorAll('.admin-mote')].filter(el => getComputedStyle(el).display !== 'none').length;
+      return {
+        scrollFits: document.documentElement.scrollWidth <= window.innerWidth,
+        dialFitsArt: dial.left >= art.left - 1 && dial.right <= art.right + 1 && dial.top >= art.top - 1 && dial.bottom <= art.bottom + 1,
+        timeClearOfDial: time.right <= dial.left + 1,
+        metaClearOfDial: meta.right <= dial.left + 1,
+        skyHidden: getComputedStyle(document.querySelector('.admin-aurora-blob.is-sky')!).display === 'none',
+        sheenHidden: getComputedStyle(document.querySelector('.admin-backdrop-grid-sheen')!).display === 'none',
+        visibleMotes,
+        touchAction: getComputedStyle(document.querySelector('.admin-login-art')!).touchAction,
+        sweepAnim: getComputedStyle(document.querySelector('.admin-dial-sweep')!).animationName,
+      };
+    });
+
+    expect(layout.scrollFits).toBe(true);
+    expect(layout.dialFitsArt).toBe(true);
+    expect(layout.timeClearOfDial).toBe(true);
+    expect(layout.metaClearOfDial).toBe(true);
+    expect(layout.skyHidden).toBe(true);
+    expect(layout.sheenHidden).toBe(true);
+    expect(layout.visibleMotes).toBe(6);
+    expect(layout.touchAction).toBe('manipulation');
+    expect(layout.sweepAnim).toBe('admin-dial-rotate');
+
+    await page.screenshot({ path: 'test-results/admin-login-mobile-live-light.png' });
+
+    const firstSec = await page.locator('.admin-clock-seconds span').textContent();
+    await page.waitForTimeout(2200);
+    expect(await page.locator('.admin-clock-seconds span').textContent()).not.toBe(firstSec);
+
+    // Tapping the clock banner emits ripples and never leaves stuck 3D tilt.
+    await page.locator('.admin-login-art').tap();
+    await page.waitForTimeout(90);
+    await expect(page.locator('.admin-dial-pulse')).toHaveCount(1);
+    await expect(page.locator('.admin-art-ripple')).toHaveCount(1);
+    expect(await page.locator('.admin-login-art').getAttribute('data-tracking')).toBeNull();
+    await page.screenshot({ path: 'test-results/admin-login-mobile-tap-light.png' });
+
+    await page.locator('.admin-theme-toggle').tap();
+    await expect(page.locator('.theme-transition-origin')).toHaveCount(0);
+    await page.waitForTimeout(220);
+    await page.screenshot({ path: 'test-results/admin-login-mobile-live-dark.png' });
+
+    // Narrow tall phone (320×740) keeps clock banner visible with zero overlap.
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.waitForTimeout(160);
+    const narrow = await page.evaluate(() => {
+      const art = document.querySelector('.admin-login-art')!.getBoundingClientRect();
+      const dial = document.querySelector('.admin-dial')!.getBoundingClientRect();
+      const time = document.querySelector('.admin-clock-time')!.getBoundingClientRect();
+      const meta = document.querySelector('.admin-clock-meta')!.getBoundingClientRect();
+      return {
+        scrollFits: document.documentElement.scrollWidth <= window.innerWidth,
+        dialFitsArt: dial.left >= art.left - 1 && dial.right <= art.right + 1 && dial.top >= art.top - 1 && dial.bottom <= art.bottom + 1,
+        timeClearOfDial: time.right <= dial.left + 1,
+        metaClearOfDial: meta.right <= dial.left + 1,
+      };
+    });
+    expect(narrow).toEqual({ scrollFits: true, dialFitsArt: true, timeClearOfDial: true, metaClearOfDial: true });
+    await page.screenshot({ path: 'test-results/admin-login-320x740-dark.png' });
+
+    // Phone landscape (844×390) keeps clock and entire login card within viewport.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(160);
+    const landscape = await page.evaluate(() => {
+      const card = document.querySelector('.admin-login-card')!.getBoundingClientRect();
+      const art = document.querySelector('.admin-login-art')!.getBoundingClientRect();
+      return {
+        scrollFits: document.documentElement.scrollWidth <= window.innerWidth,
+        cardBottomFits: card.bottom <= window.innerHeight + 1,
+        artBottomFits: art.bottom <= window.innerHeight + 1,
+      };
+    });
+    expect(landscape).toEqual({ scrollFits: true, cardBottomFits: true, artBottomFits: true });
+    await page.screenshot({ path: 'test-results/admin-login-landscape-dark.png' });
+
+    expect(errors).toEqual([]);
+  });
+});

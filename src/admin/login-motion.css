@@ -632,17 +632,112 @@
 
 /* Mobile refinements matching admin.css breakpoints */
 @media (max-width: 760px) {
+  .admin-login-bar {
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+
+  .admin-login-wrapper {
+    padding-bottom: max(36px, env(safe-area-inset-bottom));
+  }
+
+  .admin-login-art,
+  .admin-login-home,
+  .admin-theme-toggle,
+  .admin-login-card button,
+  .admin-login-card a {
+    touch-action: manipulation;
+  }
+
+  /* Trim frosted blur and composite layers for smoother mobile GPU & battery life */
+  .admin-login {
+    --login-card-bg: rgb(250 250 253 / .9);
+  }
+
+  .dark .admin-login {
+    --login-card-bg: rgb(32 32 42 / .9);
+  }
+
+  .admin-login .admin-login-home,
+  .admin-login .admin-theme-toggle {
+    backdrop-filter: blur(8px) saturate(1.1);
+    -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  }
+
+  .admin-login-card {
+    backdrop-filter: blur(12px) saturate(1.15);
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  }
+
+  .admin-clock-seconds {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgb(255 255 255 / .28);
+  }
+
+  /* Keep backdrop calm and lightweight on narrow screens */
+  .admin-aurora-blob.is-sky,
+  .admin-backdrop-grid-sheen,
+  .admin-mote.is-2,
+  .admin-mote.is-4,
+  .admin-mote.is-6,
+  .admin-mote.is-9,
+  .admin-mote.is-10,
+  .admin-mote.is-12 {
+    display: none;
+  }
+
+  .admin-backdrop-aurora,
+  .admin-backdrop-orbits,
+  .admin-backdrop-motes,
+  .admin-art-aurora,
+  .admin-clock.is-dial .admin-dial,
+  .admin-clock.is-dial > .admin-clock-time,
+  .admin-clock.is-dial > .admin-clock-meta {
+    translate: none;
+    will-change: auto;
+  }
+
+  .admin-backdrop-orbits {
+    opacity: .62;
+  }
+
+  .admin-backdrop-orbit,
+  .admin-dial-inner-ring,
+  .admin-dial-orb-halo,
+  .admin-mote,
+  .admin-art-blob {
+    will-change: auto;
+  }
+
+  /* Frame the complete unclipped circular dial on the right side of the mobile banner */
   .admin-clock.is-dial {
+    padding: 18px clamp(14px, 4.8vw, 22px);
     gap: 8px;
+  }
+
+  .admin-clock.is-dial .admin-dot-number {
+    font-size: clamp(28px, 8.6vw, 35px);
   }
 
   .admin-clock.is-dial::after {
     display: none;
   }
 
+  .admin-clock.is-dial .admin-dial {
+    width: auto;
+    height: clamp(82px, calc(100% - 16px), 132px);
+    aspect-ratio: 1;
+    inset: 50% clamp(10px, 3.6vw, 18px) auto auto;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / .16) 0%, rgb(131 23 78 / .14) 100%);
+    box-shadow: inset 0 0 12px rgb(255 255 255 / .24);
+  }
+
   .admin-clock.is-dial .admin-clock-meta {
-    font-size: 13px;
-    gap: 7px;
+    font-size: clamp(12px, 3.4vw, 13px);
+    gap: 6px;
   }
 
   .admin-clock-seconds {
@@ -650,8 +745,124 @@
     font-size: 11px;
   }
 
-  .admin-backdrop-orbits {
-    opacity: .68;
+  .admin-login-art {
+    transform: none;
+  }
+
+  .admin-login-art:active {
+    transform: scale(.985);
+  }
+
+  .admin-art-ripple {
+    animation-name: admin-art-ripple-mobile;
+    animation-duration: 560ms;
+  }
+
+  .admin-stage-ripple {
+    animation-name: admin-stage-ripple-mobile;
+    animation-duration: 700ms;
+  }
+}
+
+/* Disable pointer-driven tilt/parallax on touch-first devices of any width (e.g. tablets) */
+@media (pointer: coarse) {
+  .admin-login-art {
+    cursor: default;
+    transform: none;
+  }
+
+  .admin-login-art:active {
+    transform: scale(.986);
+  }
+
+  .admin-backdrop-aurora,
+  .admin-backdrop-orbits,
+  .admin-backdrop-motes,
+  .admin-art-aurora,
+  .admin-clock.is-dial .admin-dial,
+  .admin-clock.is-dial > .admin-clock-time,
+  .admin-clock.is-dial > .admin-clock-meta {
+    translate: none;
+  }
+}
+
+/* Compact phone landscape layout where the 2-column grid is active */
+@media (max-height: 540px) and (min-width: 761px) {
+  .admin-login-bar {
+    padding: 8px max(16px, env(safe-area-inset-left));
+  }
+
+  .admin-login-home {
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .admin-login-wrapper {
+    width: min(820px, 94%);
+    grid-template-columns: .78fr 1fr;
+    align-items: center;
+    padding: 4px 0 max(12px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .admin-login-art {
+    height: min(300px, calc(100svh - 72px));
+    border-radius: 26px;
+  }
+
+  .admin-clock.is-dial {
+    width: auto;
+    height: 88%;
+    max-width: 88%;
+    gap: 10px;
+  }
+
+  .admin-clock.is-dial .admin-dot-number {
+    font-size: clamp(28px, 6.2svh, 46px);
+  }
+
+  .admin-login-card {
+    border-radius: 26px;
+    padding: 16px 24px;
+  }
+
+  .admin-login-card .admin-shell-logo {
+    width: 96px;
+  }
+
+  .admin-login-card h1 {
+    font-size: 21px;
+    margin: 8px 0 10px;
+  }
+
+  .admin-login-card .admin-form-group {
+    margin-bottom: 9px;
+  }
+
+  .admin-login-card .admin-input {
+    min-height: 40px;
+  }
+
+  .admin-login-card .admin-btn {
+    min-height: 42px;
+    margin-top: 6px;
+  }
+
+  .admin-login-card form .admin-btn-primary svg {
+    width: 30px;
+    height: 30px;
+    right: 6px;
+    padding: 6px;
+  }
+
+  .admin-login-card .admin-password-field button {
+    inset: 3px 3px 3px auto;
+    width: 36px;
+  }
+
+  .admin-login-card .admin-label {
+    margin-bottom: 4px;
+    font-size: 13px;
   }
 }
 
@@ -923,6 +1134,16 @@
 @keyframes admin-art-ripple {
   0% { transform: translate(-50%, -50%) scale(.4); opacity: .9; }
   100% { transform: translate(-50%, -50%) scale(18); opacity: 0; }
+}
+
+@keyframes admin-stage-ripple-mobile {
+  0% { transform: translate(-50%, -50%) scale(.35); opacity: .72; }
+  100% { transform: translate(-50%, -50%) scale(8); opacity: 0; }
+}
+
+@keyframes admin-art-ripple-mobile {
+  0% { transform: translate(-50%, -50%) scale(.35); opacity: .88; }
+  100% { transform: translate(-50%, -50%) scale(10); opacity: 0; }
 }
 
 @keyframes admin-dial-pulse-ring {
