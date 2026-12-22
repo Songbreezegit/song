@@ -18,6 +18,8 @@ export function AdminClock({ dial = false, pulseKey = 0 }: { dial?: boolean; pul
   const [now, setNow] = useState(() => new Date());
   const [phase, setPhase] = useState(() => getSecondPhase(now));
   const gradientId = useId();
+  const orbGradientId = useId();
+  const rimGradientId = useId();
 
   useEffect(() => {
     const interval = dial ? 1000 : 60000;
@@ -52,9 +54,20 @@ export function AdminClock({ dial = false, pulseKey = 0 }: { dial?: boolean; pul
         <defs>
           <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="42.07" y1="121.68" x2="160" y2="36">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="62%" stopColor="#ffffff" stopOpacity=".38" />
-            <stop offset="100%" stopColor="#fff04b" stopOpacity=".95" />
+            <stop offset="62%" stopColor="#ffffff" stopOpacity=".4" />
+            <stop offset="100%" stopColor="#fff04b" stopOpacity=".96" />
           </linearGradient>
+          <linearGradient id={rimGradientId} gradientUnits="userSpaceOnUse" x1="88" y1="58" x2="232" y2="262">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity=".82" />
+            <stop offset="28%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="72%" stopColor="#fff0a6" stopOpacity="0" />
+            <stop offset="100%" stopColor="#ffe8b8" stopOpacity=".52" />
+          </linearGradient>
+          <radialGradient id={orbGradientId} cx="36%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#ffffd2" />
+            <stop offset="52%" stopColor="#fff04b" />
+            <stop offset="100%" stopColor="#e5b400" />
+          </radialGradient>
         </defs>
 
         <g className="admin-dial-ticks">
@@ -94,7 +107,11 @@ export function AdminClock({ dial = false, pulseKey = 0 }: { dial?: boolean; pul
           ))}
         </g>
 
-        <circle className="admin-dial-track" cx="160" cy="160" r="124" fill="none" strokeOpacity=".34" />
+        <circle className="admin-dial-track-inner" cx="160" cy="160" r="122.4" fill="none" strokeOpacity=".16" />
+        <circle className="admin-dial-track" cx="160" cy="160" r="124" fill="none" strokeOpacity=".36" />
+        <g className="admin-dial-rim-sheen">
+          <circle cx="160" cy="160" r="124" fill="none" stroke={`url(#${rimGradientId})`} strokeWidth="2.1" />
+        </g>
 
         {pulseKey > 0 && (
           <g key={pulseKey} className="admin-dial-pulse">
@@ -112,9 +129,9 @@ export function AdminClock({ dial = false, pulseKey = 0 }: { dial?: boolean; pul
           <path className="admin-dial-comet-glow" d="M 42.07 121.68 A 124 124 0 0 1 160 36" fill="none" stroke={`url(#${gradientId})`} />
           <path className="admin-dial-comet" d="M 42.07 121.68 A 124 124 0 0 1 160 36" fill="none" stroke={`url(#${gradientId})`} />
           <g className="admin-dial-orb-group">
-            <circle className="admin-dial-orb-halo" cx="160" cy="36" r="11" stroke="none" />
-            <circle className="admin-dial-orb" cx="160" cy="36" r="6.8" stroke="none" />
-            <circle className="admin-dial-orb-glint" cx="158" cy="33.8" r="1.7" fill="#ffffff" fillOpacity=".82" stroke="none" />
+            <circle className="admin-dial-orb-halo" cx="160" cy="36" r="11.5" stroke="none" />
+            <circle className="admin-dial-orb" cx="160" cy="36" r="7" fill={`url(#${orbGradientId})`} stroke="#fffbe0" strokeWidth=".8" strokeOpacity=".65" />
+            <circle className="admin-dial-orb-glint" cx="157.8" cy="33.6" r="1.8" fill="#ffffff" fillOpacity=".88" stroke="none" />
           </g>
         </g>
       </svg>
