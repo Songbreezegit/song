@@ -51,7 +51,7 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   expect(laterSec).not.toBe(firstSec);
   expect(laterTransform).not.toBe(initialTransforms.sweepTransform);
 
-  // Verify interactive mouse parallax, clock 3D tilt, and click ripples.
+  // Verify crisp zero-lag RAF glass tilt, parallax, glare, and click ripples.
   const art = page.locator('.admin-login-art');
   const box = (await art.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2);
@@ -59,10 +59,14 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   const interactive = await page.evaluate(() => ({
     tracking: document.querySelector('.admin-login-art')?.getAttribute('data-tracking'),
     artRx: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--art-rx'),
+    artGlare: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--art-glare'),
+    glassHx: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--glass-hx'),
     stageX: (document.querySelector('.admin-login') as HTMLElement).style.getPropertyValue('--stage-x'),
   }));
   expect(interactive.tracking).toBe('true');
-  expect(parseFloat(interactive.artRx)).toBeGreaterThan(0);
+  expect(parseFloat(interactive.artRx)).toBeGreaterThan(2.5);
+  expect(parseFloat(interactive.artGlare)).toBeGreaterThan(0.4);
+  expect(parseFloat(interactive.glassHx)).toBeGreaterThan(42);
   expect(parseFloat(interactive.stageX)).not.toBe(0);
 
   await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.45);
