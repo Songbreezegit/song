@@ -29,6 +29,7 @@ export const adminRoutes: AdminRoute[] = [
   { path: 'distribution/posts/new', title: '新建分发内容', component: lazy(() => import('./pages/AdminDistributionPostEditor').then(m => ({ default: m.AdminDistributionPostEditor }))) },
   { path: 'distribution/posts/:id', title: '编辑分发内容', component: lazy(() => import('./pages/AdminDistributionPostEditor').then(m => ({ default: m.AdminDistributionPostEditor }))) },
   { path: 'distribution/posts/:id/variants', title: '平台版本', component: lazy(() => import('./pages/AdminDistributionVariants').then(m => ({ default: m.AdminDistributionVariants }))) },
+  { path: 'distribution/posts/:id/dispatch', title: '核对与发布', component: lazy(() => import('./pages/AdminDistributionDispatch').then(m => ({ default: m.AdminDistributionDispatch }))) },
   { path: 'distribution/posts/:id/variants/:variantId', title: '编辑平台稿', component: lazy(() => import('./pages/AdminDistributionVariantEditor').then(m => ({ default: m.AdminDistributionVariantEditor }))) },
   { path: 'distribution/calendar', title: '发布日历', component: lazy(() => import('./pages/AdminDistributionPublishCalendar').then(m => ({ default: m.AdminDistributionPublishCalendar }))) },
   { path: 'distribution/calendar/new', title: '新建发布任务', component: lazy(() => import('./pages/AdminDistributionPublishNew').then(m => ({ default: m.AdminDistributionPublishNew }))) },

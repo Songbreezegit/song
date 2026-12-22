@@ -41,6 +41,7 @@ function VariantWorkspace({ postId }: { postId: string }) {
     <AdminPageHeader title="平台版本" meta={workspace ? `${workspace.source.title} · 内容源 v${workspace.source.version}` : undefined}
       actions={<>
         <Link className="admin-btn admin-btn-secondary" to={`/admin/distribution/posts/${postId}`}><ArrowLeft size={15} />返回内容源</Link>
+        <Link className="admin-btn admin-btn-primary" to={`/admin/distribution/posts/${postId}/dispatch`}>核对与发布</Link>
         <button type="button" className="admin-btn admin-btn-secondary" disabled={query.loading || Boolean(action.pendingKey)} onClick={query.reload}><RefreshCw size={15} />刷新目标</button>
       </>} />
     <AdminFeedback feedback={action.feedback} />

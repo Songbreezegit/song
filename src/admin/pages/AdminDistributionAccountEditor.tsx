@@ -13,6 +13,7 @@ import { AdminEditorHeader } from '../components/AdminEditorChrome';
 import { AdminFeedback } from '../components/AdminFeedback';
 import { AdminLoading } from '../components/AdminLoading';
 import { AdminQueryError } from '../components/AdminQueryError';
+import { AccountConnection } from '../features/distribution/AccountConnection';
 
 const config = { create: createAccountDraft, load: getDistributionAccount, toDraft: accountToDraft, save: saveDistributionAccount, listPath: '/admin/distribution/accounts' };
 export function AdminDistributionAccountEditor() {
@@ -46,6 +47,8 @@ function AccountEditor({ id }: { id?: string }) {
       </section><aside><section className="admin-card"><div className="admin-card-header"><h2 className="admin-card-title">使用配置</h2></div>
         <DistributionField id="distribution-account-project" label="关联项目"><select id="distribution-account-project" className="admin-select" value={draft.project_id || ''} onChange={event => setField('project_id', event.target.value || null)}><option value="">不关联项目</option>{draft.project_id && !projects.data.some(project => project.id === draft.project_id) && <option value={draft.project_id}>项目不可用，请重新选择</option>}{projects.data.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></DistributionField>
         <label className="distribution-checkbox"><input type="checkbox" checked={draft.is_enabled} onChange={event => setField('is_enabled', event.target.checked)} />启用账号</label>
-      </section></aside>
+      </section>
+      {editor.data.record && <AccountConnection key={editor.data.record.version} account={editor.data.record} dirty={editor.isDirty || disabled} />}
+      </aside>
     </div></fieldset></form></div>;
 }
