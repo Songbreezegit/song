@@ -11,12 +11,14 @@ const glyphs: Record<string, number[]> = {
 export function DotNumber({ value }: { value: string }) {
   let width = 0;
   const dots: string[] = [];
+  const colonDots: string[] = [];
   for (const char of value) {
     if (!glyphs[char]) return <>{value}</>;
     const columns = char === ':' ? 1 : char === ',' ? 2 : 5;
+    const target = char === ':' ? colonDots : dots;
     glyphs[char].forEach((bits, y) => {
       for (let x = 0; x < columns; x++) {
-        if (bits & (1 << (columns - x - 1))) dots.push(`M${width + x + .5} ${y + .5}h.001`);
+        if (bits & (1 << (columns - x - 1))) target.push(`M${width + x + .5} ${y + .5}h.001`);
       }
     });
     width += columns + 1;
@@ -25,6 +27,9 @@ export function DotNumber({ value }: { value: string }) {
     <span className="admin-visually-hidden">{value}</span>
     <svg viewBox={`0 0 ${width - 1} 7`} aria-hidden="true">
       <path d={dots.join('')} stroke="currentColor" strokeWidth=".69" strokeLinecap="round" />
+      {colonDots.length > 0 && (
+        <path className="admin-dot-colon" d={colonDots.join('')} stroke="currentColor" strokeWidth=".69" strokeLinecap="round" />
+      )}
     </svg>
   </span>;
 }
