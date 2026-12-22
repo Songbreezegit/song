@@ -26,6 +26,80 @@ async function animationLog(page: Page) {
   return animations;
 }
 
+for (const mobile of [false, true]) {
+  test.describe(mobile ? 'touch scroll' : 'desktop scroll', () => {
+    test.use({ hasTouch: mobile, isMobile: mobile, viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 840 } });
+
+    test('a chapter softens at either edge and replays only after a full exit', async ({ page }) => {
+      await page.goto(local);
+      await expect(page.locator('.site-loader')).toHaveCount(0);
+      const chapter = page.locator('.notes-heading');
+      await chapter.evaluate(el => {
+        el.addEventListener('animationstart', event => {
+          if ((event as AnimationEvent).animationName === 'isle-line') {
+            el.dataset.draws = String(Number(el.dataset.draws ?? 0) + 1);
+          }
+        });
+      });
+
+      const clear = async (draws: number) => {
+        await expect(chapter).toHaveCSS('filter', 'none');
+        await expect(chapter).toHaveCSS('mask-image', 'none');
+        await expect(chapter).toHaveCSS('opacity', '1');
+        await expect(chapter).toHaveCSS('transform', 'none');
+        await expect(chapter).toHaveAttribute('data-draws', String(draws));
+      };
+      const soft = async () => {
+        await expect.poll(() => chapter.evaluate(el => {
+          const { filter, opacity, maskImage, maskPosition } = getComputedStyle(el);
+          return filter.startsWith('blur(') && Number(opacity) > 0 && Number(opacity) < 1
+            && maskImage.startsWith('linear-gradient(') && maskPosition !== '50% 50%';
+        }), { intervals: [25, 40] }).toBe(true);
+      };
+      const center = () => chapter.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await center();
+      await soft();
+      await clear(1);
+
+      let draws = 1;
+      for (const edge of ['top', 'bottom']) {
+        const position = (fraction: number) => chapter.evaluate(async (el, { edge, fraction }) => {
+          const { top, height } = el.getBoundingClientRect();
+          const header = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+          const y = edge === 'top' ? header - height * (1 - fraction) : innerHeight - height * fraction;
+          window.scrollBy({ top: top - y, behavior: 'instant' });
+          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        }, { edge, fraction });
+
+        await position(.24);
+        await soft();
+        await expect(chapter).toHaveAttribute('data-reveal-edge', edge);
+        await expect(chapter).toBeInViewport();
+        await clear(draws);
+        for (const fraction of [.37, .3, .04, .11]) await position(fraction);
+        await center();
+        await clear(draws);
+
+        await position(-.5);
+        await expect(chapter).toHaveCSS('opacity', '0');
+        await center();
+        await soft();
+        await clear(++draws);
+      }
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await expect(chapter).toHaveCSS('opacity', '0');
+      await center();
+      await soft();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await page.locator('.reveal').evaluateAll(els => els.every(el => {
+        const { filter, opacity, transform, maskImage } = getComputedStyle(el);
+        return filter === 'none' && opacity === '1' && transform === 'none' && maskImage === 'none';
+      }))).toBe(true);
+      await expect(chapter.locator('h2 .sage-text')).toHaveCSS('animation-name', 'none');
+    });
+  });
+}
+
 test('hero draws once, CTA stays in the same document and project details return focus', async ({ page }) => {
   const animations = await animationLog(page);
   await page.goto(local);
