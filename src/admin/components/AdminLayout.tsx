@@ -9,6 +9,7 @@ import { AdminFeedback } from './AdminFeedback';
 import { AdminErrorBoundary } from './AdminErrorBoundary';
 import { AdminLoading } from './AdminLoading';
 import { AdminClock } from './AdminClock';
+import { AdminDotWaveCanvas } from './AdminDotWaveCanvas';
 import { AdminThemeToggle } from './AdminThemeToggle';
 
 export function AdminLayout() {
@@ -17,6 +18,7 @@ export function AdminLayout() {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const backgroundHost = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const wasMobileNavOpen = useRef(false);
   const { run, pendingKey, feedback } = useAdminAction('退出登录失败，请重试。');
@@ -71,7 +73,8 @@ export function AdminLayout() {
     };
   }, [mobileNavOpen]);
 
-  return <div className="admin-body">
+  return <div className="admin-body admin-console" ref={backgroundHost}>
+    <AdminDotWaveCanvas hostRef={backgroundHost} workspace />
     <a className="admin-skip-link" href="#admin-content">跳到主要内容</a>
     <div className="admin-layout">
       <header className="admin-topbar" inert={mobileNavOpen ? true : undefined}>

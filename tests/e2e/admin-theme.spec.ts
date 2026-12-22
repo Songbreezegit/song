@@ -115,6 +115,14 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
     test(`${viewport.name} ${path} renders actual circular theme frames from mouse and keyboard centers`, async ({ page }, info) => {
       await page.setViewportSize(viewport);
       await openAdmin(page, path);
+      // Compare only the circular reveal. Live dots move between the reference
+      // and transition frames, and the login clock has infinite animations.
+      // Both have separate live-frame tests with the real theme toggle.
+      await page.addStyleTag({ content: `
+        .admin-backdrop-dot-wave { visibility: hidden !important; }
+        .admin-theme-root * { animation: none !important; }
+      ` });
+      if (path === 'login') await button(page).hover({ position: { x: 6, y: 8 } });
       await page.evaluate(() => { window.__pauseAdminThemeReveal = true; });
       const points: { x: number; y: number }[] = [];
       for (let y = 110; y < viewport.height - 4; y += 40) {
@@ -127,7 +135,7 @@ for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: '
         await button(page).focus();
         await page.locator('.admin-theme-root').evaluate(async root => {
           void getComputedStyle(root).color;
-          await Promise.all(root.getAnimations({ subtree: true }).map(animation => animation.finished));
+          await Promise.allSettled(root.getAnimations({ subtree: true }).map(animation => animation.finished));
         });
         const before = await capture(page, info, `${theme}-before`);
         if (index === 0) await button(page).click({ position: { x: 6, y: 8 } });
