@@ -42,6 +42,31 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   expect(laterSec).not.toBe(firstSec);
   expect(laterTransform).not.toBe(initialTransforms.sweepTransform);
 
+  // Verify interactive mouse parallax, clock 3D tilt, and click ripples.
+  const art = page.locator('.admin-login-art');
+  const box = (await art.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2);
+  await page.waitForTimeout(160);
+  const interactive = await page.evaluate(() => ({
+    tracking: document.querySelector('.admin-login-art')?.getAttribute('data-tracking'),
+    artRx: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--art-rx'),
+    stageX: (document.querySelector('.admin-login') as HTMLElement).style.getPropertyValue('--stage-x'),
+  }));
+  expect(interactive.tracking).toBe('true');
+  expect(parseFloat(interactive.artRx)).toBeGreaterThan(0);
+  expect(parseFloat(interactive.stageX)).not.toBe(0);
+
+  await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.45);
+  await page.waitForTimeout(120);
+  await expect(page.locator('.admin-dial-pulse')).toHaveCount(1);
+  await expect(page.locator('.admin-art-ripple')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/admin-login-interactive-light.png' });
+
+  // Clicking empty stage emits an ambient ring ripple.
+  await page.mouse.click(120, 460);
+  await page.waitForTimeout(90);
+  await expect(page.locator('.admin-stage-ripple')).toHaveCount(1);
+
   // Check dark mode with live motion.
   await page.locator('.admin-theme-toggle').click();
   await expect(page.locator('.theme-transition-origin')).toHaveCount(0);

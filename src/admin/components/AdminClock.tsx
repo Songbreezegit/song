@@ -14,7 +14,7 @@ function getSecondPhase(date: Date) {
   };
 }
 
-export function AdminClock({ dial = false }: { dial?: boolean }) {
+export function AdminClock({ dial = false, pulseKey = 0 }: { dial?: boolean; pulseKey?: number }) {
   const [now, setNow] = useState(() => new Date());
   const [phase, setPhase] = useState(() => getSecondPhase(now));
   const gradientId = useId();
@@ -95,6 +95,13 @@ export function AdminClock({ dial = false }: { dial?: boolean }) {
         </g>
 
         <circle className="admin-dial-track" cx="160" cy="160" r="124" fill="none" strokeOpacity=".34" />
+
+        {pulseKey > 0 && (
+          <g key={pulseKey} className="admin-dial-pulse">
+            <circle cx="160" cy="160" r="124" fill="none" stroke="#fff7c2" strokeWidth="2.5" />
+            <circle cx="160" cy="160" r="96" fill="none" stroke="#ffffff" strokeWidth="1.5" />
+          </g>
+        )}
 
         <g className="admin-dial-minute" style={{ transform: `rotate(${minuteAngle}deg)` }}>
           <line x1="160" x2="160" y1="26" y2="33" stroke="#ffffff" strokeWidth="2.4" strokeOpacity=".92" />
