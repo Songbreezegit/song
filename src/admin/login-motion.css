@@ -3,19 +3,34 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  --login-grid-dot: rgb(90 92 128 / .19);
   --login-orbit-stroke: rgb(110 112 152 / .45);
-  --login-card-bg: rgb(250 250 253 / .82);
-  --login-card-border: rgb(255 255 255 / .78);
+  --login-card-bg: linear-gradient(168deg, rgb(255 255 255 / .9) 0%, rgb(247 247 252 / .82) 100%);
+  --login-card-border: rgb(255 255 255 / .88);
   --login-card-shadow:
-    0 24px 64px -26px rgb(46 42 96 / .18),
-    0 8px 24px -12px rgb(30 28 54 / .08),
-    inset 0 1px 0 rgb(255 255 255 / .9);
+    0 32px 72px -28px rgb(46 42 96 / .22),
+    0 12px 28px -14px rgb(30 28 54 / .1),
+    inset 0 1px 0 rgb(255 255 255 / .98),
+    inset 0 0 0 1px rgb(96 92 138 / .045);
+  --login-card-glow:
+    radial-gradient(ellipse 68% 42% at 10% 0%, rgb(136 139 255 / .11), transparent 72%),
+    radial-gradient(ellipse 60% 38% at 96% 100%, rgb(255 128 164 / .09), transparent 74%);
+  --login-input-bg: rgb(238 238 246 / .72);
+  --login-input-bg-hover: rgb(244 244 251 / .92);
+  --login-input-bg-focus: #ffffff;
+  --login-input-border: rgb(98 96 134 / .12);
+  --login-input-border-hover: rgb(98 96 134 / .24);
+  --login-input-border-focus: rgb(104 100 228 / .58);
+  --login-input-shadow: inset 0 1.5px 3px rgb(24 24 46 / .045), 0 1px 0 rgb(255 255 255 / .85);
+  --login-input-focus-shadow: 0 0 0 4px rgb(120 116 245 / .12), 0 8px 18px -10px rgb(80 72 160 / .2);
+  --login-btn-bg: linear-gradient(180deg, #2f2f39 0%, #19191f 100%);
+  --login-btn-bg-hover: linear-gradient(180deg, #3c3c48 0%, #22222a 100%);
+  --login-btn-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 14px 28px -12px rgb(24 22 40 / .5), 0 4px 10px -4px rgb(24 22 40 / .24);
+  --login-btn-shadow-hover: inset 0 1px 0 rgb(255 255 255 / .24), 0 18px 34px -12px rgb(24 22 40 / .56), 0 6px 14px -6px rgb(24 22 40 / .28);
+  --login-caret: #6863ed;
   --login-pill-bg: rgb(255 255 255 / .72);
   --login-pill-border: rgb(255 255 255 / .86);
   --login-pill-hover: rgb(255 255 255 / .95);
   --login-aurora-opacity: .56;
-  --login-sheen-opacity: .3;
   --login-orb-indigo: #888bff;
   --login-orb-rose: #ff6e9c;
   --login-orb-amber: #ffbe5c;
@@ -26,19 +41,34 @@
 }
 
 .dark .admin-login {
-  --login-grid-dot: rgb(210 212 248 / .17);
   --login-orbit-stroke: rgb(186 184 242 / .38);
-  --login-card-bg: rgb(32 32 42 / .82);
-  --login-card-border: rgb(255 255 255 / .09);
+  --login-card-bg: linear-gradient(168deg, rgb(42 42 54 / .86) 0%, rgb(27 27 36 / .82) 100%);
+  --login-card-border: rgb(255 255 255 / .11);
   --login-card-shadow:
-    0 28px 72px -28px rgb(0 0 0 / .62),
-    0 10px 28px -12px rgb(0 0 0 / .38),
-    inset 0 1px 0 rgb(255 255 255 / .09);
+    0 34px 76px -28px rgb(0 0 0 / .68),
+    0 12px 28px -14px rgb(0 0 0 / .44),
+    inset 0 1px 0 rgb(255 255 255 / .14),
+    inset 0 0 0 1px rgb(255 255 255 / .03);
+  --login-card-glow:
+    radial-gradient(ellipse 68% 42% at 10% 0%, rgb(136 139 255 / .14), transparent 72%),
+    radial-gradient(ellipse 60% 38% at 96% 100%, rgb(255 110 156 / .11), transparent 74%);
+  --login-input-bg: rgb(18 18 26 / .56);
+  --login-input-bg-hover: rgb(24 24 34 / .74);
+  --login-input-bg-focus: rgb(30 30 42 / .92);
+  --login-input-border: rgb(255 255 255 / .09);
+  --login-input-border-hover: rgb(255 255 255 / .18);
+  --login-input-border-focus: rgb(164 158 255 / .68);
+  --login-input-shadow: inset 0 1.5px 4px rgb(0 0 0 / .36), 0 1px 0 rgb(255 255 255 / .04);
+  --login-input-focus-shadow: 0 0 0 4px rgb(156 150 255 / .16), 0 8px 20px -10px rgb(0 0 0 / .5);
+  --login-btn-bg: linear-gradient(180deg, #ffffff 0%, #eaeaf4 100%);
+  --login-btn-bg-hover: linear-gradient(180deg, #ffffff 0%, #f5f5fc 100%);
+  --login-btn-shadow: inset 0 1px 0 #fff, 0 14px 30px -12px rgb(0 0 0 / .62), 0 3px 10px -2px rgb(255 255 255 / .1);
+  --login-btn-shadow-hover: inset 0 1px 0 #fff, 0 18px 36px -12px rgb(0 0 0 / .68), 0 4px 12px -2px rgb(255 255 255 / .16);
+  --login-caret: #b6b1ff;
   --login-pill-bg: rgb(42 42 54 / .72);
   --login-pill-border: rgb(255 255 255 / .11);
   --login-pill-hover: rgb(56 56 70 / .92);
   --login-aurora-opacity: .36;
-  --login-sheen-opacity: .22;
   --login-orb-indigo: #6f68f4;
   --login-orb-rose: #e3417a;
   --login-orb-amber: #e99a3c;
@@ -92,14 +122,49 @@
 }
 
 .admin-login-card {
+  position: relative;
+  overflow: hidden;
   background: var(--login-card-bg);
   border: 1px solid var(--login-card-border);
-  backdrop-filter: blur(22px) saturate(1.25);
-  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  backdrop-filter: blur(22px) saturate(1.28);
+  -webkit-backdrop-filter: blur(22px) saturate(1.28);
   box-shadow: var(--login-card-shadow);
 }
 
-/* Form micro-interactions */
+.admin-login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--login-card-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.admin-login-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-login-card h1 {
+  position: relative;
+  padding-bottom: 14px;
+  margin-bottom: 24px;
+}
+
+.admin-login-card h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 30px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #888bff 0%, #f46f9d 54%, #ffb342 100%);
+  opacity: .84;
+}
+
+/* Form micro-interactions & tactile surfaces */
 .admin-login-card .admin-label {
   transition: color .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
 }
@@ -119,7 +184,26 @@
 }
 
 .admin-login-card .admin-input {
+  background: var(--login-input-bg);
+  border: 1px solid var(--login-input-border);
+  box-shadow: var(--login-input-shadow);
+  caret-color: var(--login-caret);
   transition: border-color .22s ease, box-shadow .26s ease, background-color .22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-login-card .admin-input:hover:not(:disabled):not(:focus) {
+    background: var(--login-input-bg-hover);
+    border-color: var(--login-input-border-hover);
+  }
+}
+
+.admin-login-card .admin-input:focus,
+.admin-login-card .admin-input:focus-visible {
+  outline: none;
+  background: var(--login-input-bg-focus);
+  border-color: var(--login-input-border-focus);
+  box-shadow: var(--login-input-focus-shadow);
 }
 
 .admin-login-card .admin-password-field button {
@@ -139,6 +223,8 @@
 .admin-login-card form .admin-btn-primary {
   overflow: hidden;
   isolation: isolate;
+  background: var(--login-btn-bg);
+  box-shadow: var(--login-btn-shadow);
   transition: background .2s ease, transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .26s ease;
 }
 
@@ -173,13 +259,16 @@
 
 .admin-login-card form .admin-btn-primary svg {
   z-index: 1;
+  background: radial-gradient(circle at 34% 26%, #ffffa8 0%, var(--admin-highlight) 58%, #efd000 100%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .78), 0 3px 8px -2px rgb(0 0 0 / .28);
   transition: transform .28s cubic-bezier(.22, 1, .36, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .admin-login-card form .admin-btn-primary:hover:not(:disabled) {
+    background: var(--login-btn-bg-hover);
     transform: translateY(-1px);
-    box-shadow: 0 12px 26px -12px rgb(30 28 54 / .42);
+    box-shadow: var(--login-btn-shadow-hover);
   }
 
   .admin-login-card form .admin-btn-primary:hover:not(:disabled)::before {
@@ -245,38 +334,13 @@
   background: radial-gradient(closest-side, var(--login-orb-sky) 0%, color-mix(in srgb, var(--login-orb-sky) 24%, transparent) 48%, transparent 100%);
 }
 
-/* Technical dot-matrix grid echoing the clock glyphs */
-.admin-backdrop-grid {
+/* Interactive dot-matrix wave canvas echoing the clock glyphs */
+.admin-backdrop-dot-wave {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, var(--login-grid-dot) 1.15px, transparent 1.35px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
-}
-
-.admin-backdrop-grid-sheen {
-  position: absolute;
-  inset: -12%;
-  opacity: var(--login-sheen-opacity);
-  background: linear-gradient(
-    118deg,
-    transparent 34%,
-    rgb(255 255 255 / .52) 48%,
-    rgb(255 240 160 / .24) 51%,
-    transparent 64%
-  );
-  will-change: transform;
-}
-
-.dark .admin-backdrop-grid-sheen {
-  background: linear-gradient(
-    118deg,
-    transparent 34%,
-    rgb(168 164 255 / .24) 49%,
-    rgb(255 152 184 / .14) 52%,
-    transparent 66%
-  );
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* Large concentric horological rings across the open stage */
@@ -345,53 +409,85 @@
 .admin-mote.is-11 { left: 77%; top: 84%; width: 5px;  height: 5px;  background: var(--admin-highlight); box-shadow: 0 0 10px rgb(255 240 75 / .55); }
 .admin-mote.is-12 { left: 94%; top: 80%; width: 7px;  height: 7px;  background: var(--login-orb-indigo); }
 
-/* ── Clock Art Card: Living Aurora & Glass Dial ── */
+/* ── Clock Art Card: True Frosted Glassmorphism & Zero-Lag Tilt ── */
 .admin-login-art {
   isolation: isolate;
   cursor: pointer;
   user-select: none;
+  border: 1px solid rgb(255 255 255 / .58);
   box-shadow:
-    0 24px 58px -22px rgb(138 66 130 / .36),
-    inset 0 1px 0 rgb(255 255 255 / .46);
+    0 34px 72px -24px rgb(164 66 132 / .36),
+    0 16px 36px -18px rgb(98 92 230 / .28),
+    0 6px 16px -6px rgb(46 38 88 / .14),
+    inset 0 1.5px 0 rgb(255 255 255 / .84),
+    inset 1px 0 0 rgb(255 255 255 / .38),
+    inset 0 -1.5px 2px rgb(96 32 90 / .22),
+    inset 0 0 0 1px rgb(255 255 255 / .22);
   --art-x: 50%;
   --art-y: 50%;
   --art-rx: 0deg;
   --art-ry: 0deg;
   --art-px: 0;
   --art-py: 0;
-  transform: perspective(1050px) rotateX(var(--art-rx)) rotateY(var(--art-ry));
-  transition: transform 520ms cubic-bezier(.22, 1, .36, 1), box-shadow 360ms ease;
+  --glass-hx: 34%;
+  --glass-hy: 14%;
+  --art-glare: 0;
+  transform: perspective(820px) rotateX(var(--art-rx)) rotateY(var(--art-ry));
+  will-change: transform;
+  transition: scale 140ms cubic-bezier(.22, 1, .36, 1), box-shadow 320ms ease;
 }
 
-.admin-login-art[data-tracking="true"] {
-  transition: transform 90ms ease-out, box-shadow 360ms ease;
+/* Subtle static frosted acrylic grain to eliminate gradient banding */
+.admin-login-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: .075;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
 }
 
 .admin-login-art:active {
-  transform: perspective(1050px) rotateX(var(--art-rx)) rotateY(var(--art-ry)) scale(.986);
-  transition-duration: 120ms, 220ms;
+  scale: .984;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .admin-login-art:hover {
     box-shadow:
-      0 30px 72px -20px rgb(138 66 130 / .44),
-      inset 0 1px 0 rgb(255 255 255 / .56);
+      0 42px 84px -22px rgb(164 66 132 / .44),
+      0 20px 42px -18px rgb(98 92 230 / .34),
+      0 8px 20px -6px rgb(46 38 88 / .18),
+      inset 0 1.5px 0 rgb(255 255 255 / .94),
+      inset 1px 0 0 rgb(255 255 255 / .46),
+      inset 0 -1.5px 2px rgb(96 32 90 / .22),
+      inset 0 0 0 1px rgb(255 255 255 / .28);
   }
 
   .dark .admin-login-art:hover {
     box-shadow:
-      inset 0 0 120px #17162655,
-      inset 0 1px 0 rgb(255 255 255 / .3),
-      0 32px 76px -20px rgb(0 0 0 / .72);
+      inset 0 0 110px #17162655,
+      inset 0 1.5px 0 rgb(255 255 255 / .46),
+      inset 1px 0 0 rgb(255 255 255 / .22),
+      inset 0 -1.5px 2px rgb(0 0 0 / .4),
+      0 42px 86px -22px rgb(116 92 255 / .34),
+      0 22px 48px -18px rgb(228 74 134 / .28);
   }
 }
 
 .dark .admin-login-art {
+  border-color: rgb(255 255 255 / .28);
   box-shadow:
-    inset 0 0 120px #17162655,
-    inset 0 1px 0 rgb(255 255 255 / .22),
-    0 26px 64px -22px rgb(0 0 0 / .62);
+    inset 0 0 110px #17162655,
+    inset 0 1.5px 0 rgb(255 255 255 / .36),
+    inset 1px 0 0 rgb(255 255 255 / .16),
+    inset 0 -1.5px 2px rgb(0 0 0 / .36),
+    0 34px 74px -24px rgb(116 92 255 / .26),
+    0 16px 38px -18px rgb(228 74 134 / .22),
+    0 10px 26px -10px rgb(0 0 0 / .62);
 }
 
 .admin-art-aurora {
@@ -399,15 +495,57 @@
   inset: -24%;
   z-index: 0;
   pointer-events: none;
-  translate: calc(var(--art-px) * -10px) calc(var(--art-py) * -10px);
-  transition: translate 520ms cubic-bezier(.22, 1, .36, 1);
+  translate: calc(var(--art-px) * -14px) calc(var(--art-py) * -14px);
 }
 
-.admin-login-art[data-tracking="true"] .admin-art-aurora,
-.admin-login-art[data-tracking="true"] .admin-dial,
-.admin-login-art[data-tracking="true"] .admin-clock-time,
-.admin-login-art[data-tracking="true"] .admin-clock-meta {
-  transition-duration: 90ms;
+/* Frosted milky acrylic glass sheet softening the living aurora behind the dial */
+.admin-art-glass-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      142deg,
+      rgb(255 255 255 / .28) 0%,
+      rgb(255 255 255 / .08) 40%,
+      rgb(255 255 255 / .02) 60%,
+      rgb(255 228 214 / .18) 100%
+    );
+  backdrop-filter: blur(22px) saturate(1.45);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+}
+
+.dark .admin-art-glass-pane {
+  background:
+    linear-gradient(
+      142deg,
+      rgb(255 255 255 / .18) 0%,
+      rgb(255 255 255 / .04) 42%,
+      rgb(18 16 32 / .14) 70%,
+      rgb(255 186 168 / .1) 100%
+    );
+  backdrop-filter: blur(20px) saturate(1.4) brightness(.94);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4) brightness(.94);
+}
+
+/* Angled specular glare sliding smoothly across the glass sheet with tilt */
+.admin-art-glare {
+  position: absolute;
+  inset: -35%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: calc(var(--art-glare) * .85);
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgb(255 255 255 / .22) 45%,
+    rgb(255 255 255 / .38) 49%,
+    rgb(255 245 200 / .14) 53%,
+    transparent 64%
+  );
+  translate: calc(var(--art-px) * -28%) calc(var(--art-py) * -18%);
 }
 
 .admin-art-ripple {
@@ -454,17 +592,10 @@
 .admin-art-spotlight {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
-  background: radial-gradient(circle 220px at var(--art-x) var(--art-y), rgb(255 255 255 / .24), transparent 72%);
-  opacity: 0;
-  transition: opacity .35s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-login-art:hover .admin-art-spotlight {
-    opacity: 1;
-  }
+  background: radial-gradient(circle 240px at var(--art-x) var(--art-y), rgb(255 255 255 / .3), transparent 72%);
+  opacity: var(--art-glare);
 }
 
 .admin-clock.is-dial {
@@ -474,44 +605,38 @@
 
 .admin-clock.is-dial::before {
   z-index: 0;
+  border: 1px solid rgb(255 255 255 / .54);
+  backdrop-filter: blur(18px) saturate(1.55) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.55) brightness(1.06);
+  background:
+    radial-gradient(ellipse 68% 38% at var(--glass-hx, 34%) var(--glass-hy, 14%), rgb(255 255 255 / .54), transparent 72%),
+    radial-gradient(ellipse 60% 30% at 66% 96%, rgb(255 220 158 / .38), transparent 74%),
+    radial-gradient(circle at 50% 48%, rgb(255 255 255 / .12) 0%, rgb(255 255 255 / .03) 56%, rgb(100 26 78 / .18) 100%),
+    linear-gradient(155deg, rgb(255 255 255 / .22), rgb(131 23 78 / .16));
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / .76),
+    inset 0 -2px 4px rgb(118 28 74 / .24),
+    inset 0 0 36px rgb(255 255 255 / .26),
+    inset 0 -12px 26px rgb(255 196 152 / .38),
+    0 24px 54px -12px rgb(116 26 78 / .36),
+    0 8px 22px -6px rgb(68 38 110 / .2);
 }
 
-/* Rotating subtle glass rim sheen around the frosted dial */
-.admin-clock.is-dial::after {
-  content: "";
-  position: absolute;
-  inset: 11.2%;
-  z-index: 0;
-  border-radius: 50%;
-  padding: 1.5px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgb(255 255 255 / .68) 52deg,
-    transparent 118deg,
-    rgb(255 240 160 / .32) 220deg,
-    transparent 300deg
-  );
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  pointer-events: none;
+.admin-dial-rim-sheen {
+  transform-origin: 160px 160px;
   will-change: transform;
 }
 
 .admin-clock.is-dial .admin-dial {
   z-index: 1;
-  translate: calc(var(--art-px) * 4px) calc(var(--art-py) * 4px);
-  transition: translate 520ms cubic-bezier(.22, 1, .36, 1);
+  translate: calc(var(--art-px) * 7px) calc(var(--art-py) * 7px);
 }
 
 .admin-clock.is-dial > .admin-clock-time,
 .admin-clock.is-dial > .admin-clock-meta {
   position: relative;
   z-index: 2;
-  translate: calc(var(--art-px) * 8px) calc(var(--art-py) * 7px);
-  transition: translate 520ms cubic-bezier(.22, 1, .36, 1);
+  translate: calc(var(--art-px) * 12px) calc(var(--art-py) * 11px);
 }
 
 .admin-dial-pulse {
@@ -533,6 +658,10 @@
   line-height: 1;
 }
 
+.admin-clock.is-dial .admin-dot-number svg {
+  filter: drop-shadow(0 0 5px rgb(255 255 255 / .52)) drop-shadow(0 1px 2px rgb(100 20 68 / .24));
+}
+
 .admin-clock.is-dial .admin-clock-meta {
   display: inline-flex;
   align-items: center;
@@ -540,21 +669,24 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: .01em;
+  text-shadow: 0 1px 5px rgb(92 22 60 / .24);
 }
 
 .admin-clock-seconds {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
-  background: rgb(255 255 255 / .26);
-  border: 1px solid rgb(255 255 255 / .38);
+  background: rgb(255 255 255 / .24);
+  border: 1px solid rgb(255 255 255 / .46);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 2px 8px -2px rgb(98 22 64 / .24);
   color: #fff;
+  text-shadow: none;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -626,8 +758,7 @@
 }
 
 .admin-dial-orb {
-  fill: var(--admin-highlight);
-  filter: drop-shadow(0 0 7px rgb(255 240 75 / .82));
+  filter: drop-shadow(0 0 8px rgb(255 240 75 / .86)) drop-shadow(0 2px 4px rgb(120 40 30 / .28));
 }
 
 /* Mobile refinements matching admin.css breakpoints */
@@ -651,11 +782,11 @@
 
   /* Trim frosted blur and composite layers for smoother mobile GPU & battery life */
   .admin-login {
-    --login-card-bg: rgb(250 250 253 / .9);
+    --login-card-bg: linear-gradient(168deg, rgb(255 255 255 / .93) 0%, rgb(247 247 252 / .89) 100%);
   }
 
   .dark .admin-login {
-    --login-card-bg: rgb(32 32 42 / .9);
+    --login-card-bg: linear-gradient(168deg, rgb(40 40 52 / .92) 0%, rgb(28 28 38 / .89) 100%);
   }
 
   .admin-login .admin-login-home,
@@ -677,7 +808,6 @@
 
   /* Keep backdrop calm and lightweight on narrow screens */
   .admin-aurora-blob.is-sky,
-  .admin-backdrop-grid-sheen,
   .admin-mote.is-2,
   .admin-mote.is-4,
   .admin-mote.is-6,
@@ -704,6 +834,7 @@
 
   .admin-backdrop-orbit,
   .admin-dial-inner-ring,
+  .admin-dial-rim-sheen,
   .admin-dial-orb-halo,
   .admin-mote,
   .admin-art-blob {
@@ -720,10 +851,6 @@
     font-size: clamp(28px, 8.6vw, 35px);
   }
 
-  .admin-clock.is-dial::after {
-    display: none;
-  }
-
   .admin-clock.is-dial .admin-dial {
     width: auto;
     height: clamp(82px, calc(100% - 16px), 132px);
@@ -731,8 +858,11 @@
     inset: 50% clamp(10px, 3.6vw, 18px) auto auto;
     transform: translateY(-50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgb(255 255 255 / .16) 0%, rgb(131 23 78 / .14) 100%);
-    box-shadow: inset 0 0 12px rgb(255 255 255 / .24);
+    border: 1px solid rgb(255 255 255 / .46);
+    background:
+      radial-gradient(ellipse 68% 36% at 32% 12%, rgb(255 255 255 / .42), transparent 72%),
+      radial-gradient(circle, rgb(255 255 255 / .12) 0%, rgb(131 23 78 / .16) 100%);
+    box-shadow: inset 0 1.5px 1.5px rgb(255 255 255 / .56), inset 0 -4px 10px rgb(255 190 140 / .24), 0 8px 20px -8px rgb(110 22 72 / .28);
   }
 
   .admin-clock.is-dial .admin-clock-meta {
@@ -745,12 +875,23 @@
     font-size: 11px;
   }
 
+  .admin-art-glass-pane {
+    backdrop-filter: blur(12px) saturate(1.3);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  }
+
+  .admin-art-glare,
+  .admin-art-spotlight {
+    display: none;
+  }
+
   .admin-login-art {
     transform: none;
+    will-change: auto;
   }
 
   .admin-login-art:active {
-    transform: scale(.985);
+    scale: .985;
   }
 
   .admin-art-ripple {
@@ -772,7 +913,7 @@
   }
 
   .admin-login-art:active {
-    transform: scale(.986);
+    scale: .986;
   }
 
   .admin-backdrop-aurora,
@@ -833,6 +974,7 @@
   .admin-login-card h1 {
     font-size: 21px;
     margin: 8px 0 10px;
+    padding-bottom: 10px;
   }
 
   .admin-login-card .admin-form-group {
@@ -920,7 +1062,7 @@
     animation: admin-time-settle 380ms cubic-bezier(.22, 1, .36, 1);
   }
 
-  .admin-clock.is-dial::after {
+  .admin-dial-rim-sheen {
     animation: admin-dial-rotate 22s linear infinite;
   }
 
@@ -952,10 +1094,6 @@
 
   .admin-aurora-blob.is-sky {
     animation: admin-bg-drift-4 28s ease-in-out infinite alternate;
-  }
-
-  .admin-backdrop-grid-sheen {
-    animation: admin-sheen-sweep 16s ease-in-out infinite alternate;
   }
 
   .admin-backdrop-orbit.is-outer {
@@ -1003,7 +1141,6 @@
   .admin-login-bar,
   .admin-login-bar *,
   .admin-dial *,
-  .admin-clock.is-dial::after,
   .admin-clock.is-dial .admin-dot-colon,
   .admin-clock.is-dial .admin-clock-seconds i,
   .admin-stage-ripple,
@@ -1096,11 +1233,6 @@
 @keyframes admin-bg-drift-4 {
   0% { transform: translate3d(6%, -4%, 0) scale(1); }
   100% { transform: translate3d(-12%, 14%, 0) scale(1.15); }
-}
-
-@keyframes admin-sheen-sweep {
-  0% { transform: translate3d(-24%, -8%, 0); }
-  100% { transform: translate3d(24%, 8%, 0); }
 }
 
 @keyframes admin-mote-a {

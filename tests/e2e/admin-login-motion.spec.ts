@@ -26,6 +26,12 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
     scrollFits: document.documentElement.scrollWidth <= window.innerWidth,
   }));
   await page.screenshot({ path: 'test-results/admin-login-live-light-t0.png' });
+  const canvasFrame0 = await page.evaluate(() => {
+    const c = document.querySelector('.admin-backdrop-dot-wave') as HTMLCanvasElement;
+    return { w: c.width, h: c.height, data: c.toDataURL() };
+  });
+  expect(canvasFrame0.w).toBeGreaterThan(0);
+  expect(canvasFrame0.h).toBeGreaterThan(0);
 
   expect(initialTransforms.sweepAnim).toBe('admin-dial-rotate');
   expect(parseFloat(initialTransforms.sweepDelay)).toBeLessThanOrEqual(0);
@@ -39,10 +45,13 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   const laterTransform = await page.evaluate(() => getComputedStyle(document.querySelector('.admin-dial-sweep')!).transform);
   await page.screenshot({ path: 'test-results/admin-login-live-light-t1.png' });
 
+  const canvasFrame1 = await page.evaluate(() => (document.querySelector('.admin-backdrop-dot-wave') as HTMLCanvasElement).toDataURL());
+  expect(canvasFrame1).not.toBe(canvasFrame0.data);
+
   expect(laterSec).not.toBe(firstSec);
   expect(laterTransform).not.toBe(initialTransforms.sweepTransform);
 
-  // Verify interactive mouse parallax, clock 3D tilt, and click ripples.
+  // Verify crisp zero-lag RAF glass tilt, parallax, glare, and click ripples.
   const art = page.locator('.admin-login-art');
   const box = (await art.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2);
@@ -50,10 +59,14 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   const interactive = await page.evaluate(() => ({
     tracking: document.querySelector('.admin-login-art')?.getAttribute('data-tracking'),
     artRx: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--art-rx'),
+    artGlare: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--art-glare'),
+    glassHx: (document.querySelector('.admin-login-art') as HTMLElement).style.getPropertyValue('--glass-hx'),
     stageX: (document.querySelector('.admin-login') as HTMLElement).style.getPropertyValue('--stage-x'),
   }));
   expect(interactive.tracking).toBe('true');
-  expect(parseFloat(interactive.artRx)).toBeGreaterThan(0);
+  expect(parseFloat(interactive.artRx)).toBeGreaterThan(2.5);
+  expect(parseFloat(interactive.artGlare)).toBeGreaterThan(0.4);
+  expect(parseFloat(interactive.glassHx)).toBeGreaterThan(42);
   expect(parseFloat(interactive.stageX)).not.toBe(0);
 
   await page.mouse.click(box.x + box.width * 0.65, box.y + box.height * 0.45);
@@ -62,10 +75,12 @@ test('login dial clock ticks live and ambient backdrop animates without overflow
   await expect(page.locator('.admin-art-ripple')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/admin-login-interactive-light.png' });
 
-  // Clicking empty stage emits an ambient ring ripple.
+  // Clicking empty stage emits an ambient ring ripple and dot-wave pulse.
+  await page.mouse.move(110, 460);
   await page.mouse.click(120, 460);
-  await page.waitForTimeout(90);
+  await page.waitForTimeout(260);
   await expect(page.locator('.admin-stage-ripple')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/admin-login-dot-wave-ripple-light.png' });
 
   // Check dark mode with live motion.
   await page.locator('.admin-theme-toggle').click();
@@ -100,6 +115,11 @@ test('reduced motion disables continuous login animations while keeping the orb 
       colonAnim: getComputedStyle(colon).animationName,
     };
   });
+
+  const reducedFrame0 = await page.evaluate(() => (document.querySelector('.admin-backdrop-dot-wave') as HTMLCanvasElement).toDataURL());
+  await page.waitForTimeout(300);
+  const reducedFrame1 = await page.evaluate(() => (document.querySelector('.admin-backdrop-dot-wave') as HTMLCanvasElement).toDataURL());
+  expect(reducedFrame1).toBe(reducedFrame0);
 
   expect(state.sweepAnim).toBe('none');
   expect(state.auroraAnim).toBe('none');
@@ -138,7 +158,7 @@ test.describe('mobile touch optimization', () => {
         timeClearOfDial: time.right <= dial.left + 1,
         metaClearOfDial: meta.right <= dial.left + 1,
         skyHidden: getComputedStyle(document.querySelector('.admin-aurora-blob.is-sky')!).display === 'none',
-        sheenHidden: getComputedStyle(document.querySelector('.admin-backdrop-grid-sheen')!).display === 'none',
+        dotWavePresent: (document.querySelector('.admin-backdrop-dot-wave') as HTMLCanvasElement).width > 0,
         visibleMotes,
         touchAction: getComputedStyle(document.querySelector('.admin-login-art')!).touchAction,
         sweepAnim: getComputedStyle(document.querySelector('.admin-dial-sweep')!).animationName,
@@ -150,7 +170,7 @@ test.describe('mobile touch optimization', () => {
     expect(layout.timeClearOfDial).toBe(true);
     expect(layout.metaClearOfDial).toBe(true);
     expect(layout.skyHidden).toBe(true);
-    expect(layout.sheenHidden).toBe(true);
+    expect(layout.dotWavePresent).toBe(true);
     expect(layout.visibleMotes).toBe(6);
     expect(layout.touchAction).toBe('manipulation');
     expect(layout.sweepAnim).toBe('admin-dial-rotate');

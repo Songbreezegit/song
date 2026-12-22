@@ -1,9 +1,12 @@
+import type { RefObject } from 'react';
+import { AdminDotWaveCanvas } from './AdminDotWaveCanvas';
+
 const MOTES = [
   'is-1', 'is-2', 'is-3', 'is-4', 'is-5', 'is-6',
   'is-7', 'is-8', 'is-9', 'is-10', 'is-11', 'is-12',
 ];
 
-export function AdminLoginBackdrop() {
+export function AdminLoginBackdrop({ hostRef }: { hostRef: RefObject<HTMLElement | null> }) {
   return (
     <div className="admin-login-backdrop" aria-hidden="true">
       <div className="admin-backdrop-aurora">
@@ -13,8 +16,7 @@ export function AdminLoginBackdrop() {
         <span className="admin-aurora-blob is-sky" />
       </div>
 
-      <div className="admin-backdrop-grid" />
-      <div className="admin-backdrop-grid-sheen" />
+      <AdminDotWaveCanvas hostRef={hostRef} />
 
       <svg
         className="admin-backdrop-orbits"

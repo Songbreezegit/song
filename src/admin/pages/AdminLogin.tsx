@@ -11,6 +11,7 @@ import { AdminClock } from '../components/AdminClock';
 import { AdminLoginBackdrop } from '../components/AdminLoginBackdrop';
 import { AdminMfaForm } from '../auth/AdminMfaForm';
 import { AdminThemeToggle } from '../components/AdminThemeToggle';
+import { useGlassTilt } from '../hooks/useGlassTilt';
 import '../login-motion.css';
 
 interface Ripple {
@@ -37,6 +38,8 @@ export function AdminLogin() {
   const [stageRipple, setStageRipple] = useState<Ripple | null>(null);
   const { run, pendingKey, feedback, setFeedback } = useAdminAction('登录失败，请检查账号密码');
   const loading = Boolean(pendingKey);
+  const artReady = !isAdmin && !(authLoading && !loading);
+  useGlassTilt(artRef, artReady);
 
   const handleStagePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
@@ -65,34 +68,6 @@ export function AdminLogin() {
     const rect = stage.getBoundingClientRect();
     rippleSeq.current += 1;
     setStageRipple({ id: rippleSeq.current, x: event.clientX - rect.left, y: event.clientY - rect.top });
-  };
-
-  const handleArtPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || prefersReducedMotion()) return;
-    const art = artRef.current;
-    if (!art) return;
-    const rect = art.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-    const rx = (0.5 - py) * 9;
-    const ry = (px - 0.5) * 10;
-    art.dataset.tracking = 'true';
-    art.style.setProperty('--art-x', `${(px * 100).toFixed(1)}%`);
-    art.style.setProperty('--art-y', `${(py * 100).toFixed(1)}%`);
-    art.style.setProperty('--art-rx', `${rx.toFixed(2)}deg`);
-    art.style.setProperty('--art-ry', `${ry.toFixed(2)}deg`);
-    art.style.setProperty('--art-px', (px * 2 - 1).toFixed(3));
-    art.style.setProperty('--art-py', (py * 2 - 1).toFixed(3));
-  };
-
-  const handleArtPointerLeave = () => {
-    const art = artRef.current;
-    if (!art) return;
-    delete art.dataset.tracking;
-    art.style.setProperty('--art-rx', '0deg');
-    art.style.setProperty('--art-ry', '0deg');
-    art.style.setProperty('--art-px', '0');
-    art.style.setProperty('--art-py', '0');
   };
 
   const handleArtClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -133,7 +108,7 @@ export function AdminLogin() {
       onPointerLeave={handleStagePointerLeave}
       onClick={handleStageClick}
     >
-      <AdminLoginBackdrop />
+      <AdminLoginBackdrop hostRef={stageRef} />
       {stageRipple && (
         <span
           key={stageRipple.id}
@@ -151,8 +126,6 @@ export function AdminLogin() {
         <div
           ref={artRef}
           className="admin-login-art"
-          onPointerMove={handleArtPointerMove}
-          onPointerLeave={handleArtPointerLeave}
           onClick={handleArtClick}
         >
           <div className="admin-art-aurora" aria-hidden="true">
@@ -160,6 +133,8 @@ export function AdminLogin() {
             <span className="admin-art-blob is-magenta" />
             <span className="admin-art-blob is-sun" />
           </div>
+          <div className="admin-art-glass-pane" aria-hidden="true" />
+          <div className="admin-art-glare" aria-hidden="true" />
           <div className="admin-art-spotlight" aria-hidden="true" />
           {artRipple && (
             <span
