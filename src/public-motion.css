@@ -13,6 +13,11 @@
 .sky-sparks path, .cat-hearts path { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .cat-hearts { fill: #fa9e8f; stroke: #ad4d49; }
 
+@media (prefers-reduced-motion: reduce) {
+  /* Cancel even an in-flight transition if the preference changes mid-scroll. */
+  .reveal { transition-property: none; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .is-entering :is(.hero-copy, .hero-art) { opacity: 0; }
   .is-ready .hero-copy > .eyebrow,
@@ -49,6 +54,38 @@
   .is-petted .cat-hearts path:nth-child(2) { animation-delay: 140ms; }
   .is-petted .cat-hearts path:last-child { animation-delay: 260ms; }
   .hero-cat:has(+ .hero-ink.is-petted)::after { opacity: 0; }
+
+  /* Keep the rise below the observer's entry threshold, even for short note rows. */
+  .reveal {
+    --reveal-blur: clamp(3px, .36vw, 4.5px);
+    --reveal-ease: cubic-bezier(.24, .12, .28, 1);
+    mask-position: center;
+  }
+  /* The opaque center extends past the artwork before the mask is removed. */
+  .reveal[data-reveal-edge]:not(:focus-within) {
+    mask-image: linear-gradient(transparent 9%, #0003 16%, #000c 27%, #000 34% 66%, #000c 73%, #0003 84%, transparent 91%);
+    mask-size: 100% 400%;
+    mask-repeat: repeat-x;
+    mask-clip: no-clip;
+  }
+  .reveal[data-reveal-edge="top"] { --feather-position: 4%; }
+  .reveal[data-reveal-edge="bottom"] { --feather-position: 96%; }
+  .reveal:is(:not(.is-visible), .is-leaving):not(:focus-within) {
+    mask-position: center var(--feather-position);
+    filter: blur(var(--reveal-blur));
+  }
+  .reveal:not(.is-visible):not(:focus-within) {
+    opacity: 0;
+    transform: translateY(min(18px, 6%));
+  }
+  .reveal.is-visible {
+    transition: opacity 760ms var(--reveal-ease), filter 900ms var(--reveal-ease),
+      mask-position 800ms var(--reveal-ease), transform 720ms var(--ease);
+  }
+  .reveal.is-leaving:not(:focus-within) {
+    opacity: .48;
+    transition: opacity 340ms ease, filter 320ms ease, mask-position 320ms ease;
+  }
 
   /* Pick up the hand-drawn stroke from the opening title as each chapter arrives. */
   .section .is-visible h2 .sage-text {
