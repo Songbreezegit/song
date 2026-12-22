@@ -3,7 +3,6 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  --login-grid-dot: rgb(90 92 128 / .19);
   --login-orbit-stroke: rgb(110 112 152 / .45);
   --login-card-bg: rgb(250 250 253 / .82);
   --login-card-border: rgb(255 255 255 / .78);
@@ -15,7 +14,6 @@
   --login-pill-border: rgb(255 255 255 / .86);
   --login-pill-hover: rgb(255 255 255 / .95);
   --login-aurora-opacity: .56;
-  --login-sheen-opacity: .3;
   --login-orb-indigo: #888bff;
   --login-orb-rose: #ff6e9c;
   --login-orb-amber: #ffbe5c;
@@ -26,7 +24,6 @@
 }
 
 .dark .admin-login {
-  --login-grid-dot: rgb(210 212 248 / .17);
   --login-orbit-stroke: rgb(186 184 242 / .38);
   --login-card-bg: rgb(32 32 42 / .82);
   --login-card-border: rgb(255 255 255 / .09);
@@ -38,7 +35,6 @@
   --login-pill-border: rgb(255 255 255 / .11);
   --login-pill-hover: rgb(56 56 70 / .92);
   --login-aurora-opacity: .36;
-  --login-sheen-opacity: .22;
   --login-orb-indigo: #6f68f4;
   --login-orb-rose: #e3417a;
   --login-orb-amber: #e99a3c;
@@ -245,38 +241,13 @@
   background: radial-gradient(closest-side, var(--login-orb-sky) 0%, color-mix(in srgb, var(--login-orb-sky) 24%, transparent) 48%, transparent 100%);
 }
 
-/* Technical dot-matrix grid echoing the clock glyphs */
-.admin-backdrop-grid {
+/* Interactive dot-matrix wave canvas echoing the clock glyphs */
+.admin-backdrop-dot-wave {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, var(--login-grid-dot) 1.15px, transparent 1.35px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
-}
-
-.admin-backdrop-grid-sheen {
-  position: absolute;
-  inset: -12%;
-  opacity: var(--login-sheen-opacity);
-  background: linear-gradient(
-    118deg,
-    transparent 34%,
-    rgb(255 255 255 / .52) 48%,
-    rgb(255 240 160 / .24) 51%,
-    transparent 64%
-  );
-  will-change: transform;
-}
-
-.dark .admin-backdrop-grid-sheen {
-  background: linear-gradient(
-    118deg,
-    transparent 34%,
-    rgb(168 164 255 / .24) 49%,
-    rgb(255 152 184 / .14) 52%,
-    transparent 66%
-  );
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* Large concentric horological rings across the open stage */
@@ -677,7 +648,6 @@
 
   /* Keep backdrop calm and lightweight on narrow screens */
   .admin-aurora-blob.is-sky,
-  .admin-backdrop-grid-sheen,
   .admin-mote.is-2,
   .admin-mote.is-4,
   .admin-mote.is-6,
@@ -954,10 +924,6 @@
     animation: admin-bg-drift-4 28s ease-in-out infinite alternate;
   }
 
-  .admin-backdrop-grid-sheen {
-    animation: admin-sheen-sweep 16s ease-in-out infinite alternate;
-  }
-
   .admin-backdrop-orbit.is-outer {
     animation: admin-dial-rotate 180s linear infinite;
   }
@@ -1096,11 +1062,6 @@
 @keyframes admin-bg-drift-4 {
   0% { transform: translate3d(6%, -4%, 0) scale(1); }
   100% { transform: translate3d(-12%, 14%, 0) scale(1.15); }
-}
-
-@keyframes admin-sheen-sweep {
-  0% { transform: translate3d(-24%, -8%, 0); }
-  100% { transform: translate3d(24%, 8%, 0); }
 }
 
 @keyframes admin-mote-a {

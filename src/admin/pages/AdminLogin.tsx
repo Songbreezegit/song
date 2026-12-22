@@ -133,7 +133,7 @@ export function AdminLogin() {
       onPointerLeave={handleStagePointerLeave}
       onClick={handleStageClick}
     >
-      <AdminLoginBackdrop />
+      <AdminLoginBackdrop hostRef={stageRef} />
       {stageRipple && (
         <span
           key={stageRipple.id}
