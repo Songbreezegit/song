@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type PointerEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Mail, LockKeyhole } from 'lucide-react';
 import { Asset } from '../../components/Asset';
@@ -8,8 +8,10 @@ import { useAdminAction } from '../hooks/useAdminAction';
 import { AdminLoading } from '../components/AdminLoading';
 import { AdminFeedback } from '../components/AdminFeedback';
 import { AdminClock } from '../components/AdminClock';
+import { AdminLoginBackdrop } from '../components/AdminLoginBackdrop';
 import { AdminMfaForm } from '../auth/AdminMfaForm';
 import { AdminThemeToggle } from '../components/AdminThemeToggle';
+import '../login-motion.css';
 
 export function AdminLogin() {
   const { login, isConfigured, isAdmin, mfaRequired, session, authError, loading: authLoading } = useAdminAuth();
@@ -21,6 +23,16 @@ export function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const { run, pendingKey, feedback, setFeedback } = useAdminAction('登录失败，请检查账号密码');
   const loading = Boolean(pendingKey);
+
+  const handleArtPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    event.currentTarget.style.setProperty('--art-x', `${x.toFixed(1)}%`);
+    event.currentTarget.style.setProperty('--art-y', `${y.toFixed(1)}%`);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,12 +53,21 @@ export function AdminLogin() {
 
   return (
     <div className="admin-body admin-login">
+      <AdminLoginBackdrop />
       <header className="admin-login-bar">
         <a href="/" className="admin-login-home"><ArrowLeft size={18} />返回主页</a>
         <AdminThemeToggle />
       </header>
       <main className="admin-login-wrapper">
-        <div className="admin-login-art"><AdminClock dial /></div>
+        <div className="admin-login-art" onPointerMove={handleArtPointerMove}>
+          <div className="admin-art-aurora" aria-hidden="true">
+            <span className="admin-art-blob is-violet" />
+            <span className="admin-art-blob is-magenta" />
+            <span className="admin-art-blob is-sun" />
+          </div>
+          <div className="admin-art-spotlight" aria-hidden="true" />
+          <AdminClock dial />
+        </div>
         <div className="admin-login-card">
           <Asset name="home-logo-wordmark" alt="松屿 SONG ISLE" className="admin-shell-logo" eager />
           {!mfaRequired && <h1>后台登录</h1>}

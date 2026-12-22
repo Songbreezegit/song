@@ -1,0 +1,688 @@
+/* Living motion and atmospheric backdrop scoped to /admin/login. */
+.admin-login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --login-grid-dot: rgb(90 92 128 / .19);
+  --login-orbit-stroke: rgb(110 112 152 / .45);
+  --login-card-bg: rgb(250 250 253 / .82);
+  --login-card-border: rgb(255 255 255 / .78);
+  --login-card-shadow:
+    0 24px 64px -26px rgb(46 42 96 / .18),
+    0 8px 24px -12px rgb(30 28 54 / .08),
+    inset 0 1px 0 rgb(255 255 255 / .9);
+  --login-pill-bg: rgb(255 255 255 / .72);
+  --login-pill-border: rgb(255 255 255 / .86);
+  --login-pill-hover: rgb(255 255 255 / .95);
+  --login-aurora-opacity: .56;
+  --login-sheen-opacity: .3;
+  --login-orb-indigo: #888bff;
+  --login-orb-rose: #ff6e9c;
+  --login-orb-amber: #ffbe5c;
+  --login-orb-sky: #9ec5ff;
+  --login-mote-opacity: .72;
+}
+
+.dark .admin-login {
+  --login-grid-dot: rgb(210 212 248 / .17);
+  --login-orbit-stroke: rgb(186 184 242 / .38);
+  --login-card-bg: rgb(32 32 42 / .82);
+  --login-card-border: rgb(255 255 255 / .09);
+  --login-card-shadow:
+    0 28px 72px -28px rgb(0 0 0 / .62),
+    0 10px 28px -12px rgb(0 0 0 / .38),
+    inset 0 1px 0 rgb(255 255 255 / .09);
+  --login-pill-bg: rgb(42 42 54 / .72);
+  --login-pill-border: rgb(255 255 255 / .11);
+  --login-pill-hover: rgb(56 56 70 / .92);
+  --login-aurora-opacity: .36;
+  --login-sheen-opacity: .22;
+  --login-orb-indigo: #6f68f4;
+  --login-orb-rose: #e3417a;
+  --login-orb-amber: #e99a3c;
+  --login-orb-sky: #567ee6;
+  --login-mote-opacity: .58;
+}
+
+.admin-login-bar,
+.admin-login-wrapper {
+  position: relative;
+  z-index: 1;
+}
+
+/* Frosted surfaces that harmonize with the moving backdrop */
+.admin-login .admin-login-home,
+.admin-login .admin-theme-toggle {
+  background: var(--login-pill-bg);
+  border: 1px solid var(--login-pill-border);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 6px 20px -12px rgb(30 28 54 / .2);
+  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+
+.admin-login .admin-login-home:hover {
+  background: var(--login-pill-hover);
+  transform: translateY(-1px);
+}
+
+.admin-login-card {
+  background: var(--login-card-bg);
+  border: 1px solid var(--login-card-border);
+  backdrop-filter: blur(22px) saturate(1.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  box-shadow: var(--login-card-shadow);
+}
+
+.admin-login-card form .admin-btn-primary svg {
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-login-card form .admin-btn-primary:hover:not(:disabled) svg {
+    transform: translateX(2px) scale(1.04);
+  }
+}
+
+/* ── Ambient Backdrop Layers ── */
+.admin-login-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.admin-backdrop-aurora {
+  position: absolute;
+  inset: -18%;
+  opacity: var(--login-aurora-opacity);
+}
+
+.admin-aurora-blob {
+  position: absolute;
+  will-change: transform;
+}
+
+.admin-aurora-blob.is-indigo {
+  top: -8%;
+  left: -10%;
+  width: min(62vw, 820px);
+  height: min(62vw, 820px);
+  background: radial-gradient(closest-side, var(--login-orb-indigo) 0%, color-mix(in srgb, var(--login-orb-indigo) 36%, transparent) 46%, transparent 100%);
+}
+
+.admin-aurora-blob.is-rose {
+  right: -8%;
+  bottom: -14%;
+  width: min(64vw, 860px);
+  height: min(64vw, 860px);
+  background: radial-gradient(closest-side, var(--login-orb-rose) 0%, color-mix(in srgb, var(--login-orb-rose) 32%, transparent) 44%, transparent 100%);
+}
+
+.admin-aurora-blob.is-amber {
+  left: 14%;
+  bottom: -20%;
+  width: min(52vw, 660px);
+  height: min(52vw, 660px);
+  background: radial-gradient(closest-side, var(--login-orb-amber) 0%, color-mix(in srgb, var(--login-orb-amber) 28%, transparent) 46%, transparent 100%);
+}
+
+.admin-aurora-blob.is-sky {
+  top: -12%;
+  right: 10%;
+  width: min(46vw, 600px);
+  height: min(46vw, 600px);
+  background: radial-gradient(closest-side, var(--login-orb-sky) 0%, color-mix(in srgb, var(--login-orb-sky) 24%, transparent) 48%, transparent 100%);
+}
+
+/* Technical dot-matrix grid echoing the clock glyphs */
+.admin-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--login-grid-dot) 1.15px, transparent 1.35px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, rgb(0 0 0 / .42) 0%, rgb(0 0 0 / .85) 58%, transparent 100%);
+}
+
+.admin-backdrop-grid-sheen {
+  position: absolute;
+  inset: -12%;
+  opacity: var(--login-sheen-opacity);
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgb(255 255 255 / .52) 48%,
+    rgb(255 240 160 / .24) 51%,
+    transparent 64%
+  );
+  will-change: transform;
+}
+
+.dark .admin-backdrop-grid-sheen {
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgb(168 164 255 / .24) 49%,
+    rgb(255 152 184 / .14) 52%,
+    transparent 66%
+  );
+}
+
+/* Large concentric horological rings across the open stage */
+.admin-backdrop-orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--login-orbit-stroke);
+}
+
+.admin-backdrop-orbit {
+  transform-origin: 720px 450px;
+  will-change: transform;
+}
+
+.admin-orbit-node {
+  stroke: none;
+}
+
+.admin-orbit-node.is-indigo { fill: var(--login-orb-indigo); opacity: .72; }
+.admin-orbit-node.is-rose { fill: var(--login-orb-rose); opacity: .68; }
+.admin-orbit-node.is-amber { fill: var(--login-orb-amber); opacity: .76; }
+.admin-orbit-node.is-highlight { fill: var(--admin-highlight); opacity: .88; filter: drop-shadow(0 0 6px rgb(255 240 75 / .65)); }
+
+/* Floating soft motes positioned around the outer wings */
+.admin-backdrop-motes {
+  position: absolute;
+  inset: 0;
+  opacity: var(--login-mote-opacity);
+}
+
+.admin-mote {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+.admin-mote.is-1  { left: 7%;  top: 22%; width: 9px;  height: 9px;  background: var(--login-orb-indigo); }
+.admin-mote.is-2  { left: 12%; top: 68%; width: 6px;  height: 6px;  background: var(--login-orb-rose); }
+.admin-mote.is-3  { left: 18%; top: 44%; width: 5px;  height: 5px;  background: var(--admin-highlight); box-shadow: 0 0 10px rgb(255 240 75 / .55); }
+.admin-mote.is-4  { left: 6%;  top: 82%; width: 11px; height: 11px; background: var(--login-orb-amber); }
+.admin-mote.is-5  { left: 26%; top: 14%; width: 6px;  height: 6px;  background: var(--login-orb-sky); }
+.admin-mote.is-6  { left: 42%; top: 88%; width: 7px;  height: 7px;  background: var(--login-orb-rose); }
+.admin-mote.is-7  { left: 66%; top: 11%; width: 8px;  height: 8px;  background: var(--login-orb-indigo); }
+.admin-mote.is-8  { left: 82%; top: 20%; width: 10px; height: 10px; background: var(--login-orb-amber); }
+.admin-mote.is-9  { left: 91%; top: 38%; width: 6px;  height: 6px;  background: var(--login-orb-rose); }
+.admin-mote.is-10 { left: 86%; top: 66%; width: 9px;  height: 9px;  background: var(--login-orb-sky); }
+.admin-mote.is-11 { left: 77%; top: 84%; width: 5px;  height: 5px;  background: var(--admin-highlight); box-shadow: 0 0 10px rgb(255 240 75 / .55); }
+.admin-mote.is-12 { left: 94%; top: 80%; width: 7px;  height: 7px;  background: var(--login-orb-indigo); }
+
+/* ── Clock Art Card: Living Aurora & Glass Dial ── */
+.admin-login-art {
+  isolation: isolate;
+  box-shadow:
+    0 24px 58px -22px rgb(138 66 130 / .36),
+    inset 0 1px 0 rgb(255 255 255 / .46);
+  --art-x: 50%;
+  --art-y: 50%;
+}
+
+.dark .admin-login-art {
+  box-shadow:
+    inset 0 0 120px #17162655,
+    inset 0 1px 0 rgb(255 255 255 / .22),
+    0 26px 64px -22px rgb(0 0 0 / .62);
+}
+
+.admin-art-aurora {
+  position: absolute;
+  inset: -24%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.admin-art-blob {
+  position: absolute;
+  will-change: transform;
+}
+
+.admin-art-blob.is-violet {
+  top: -14%;
+  left: -16%;
+  width: 96%;
+  height: 96%;
+  background: radial-gradient(closest-side, #797dff 0%, rgb(136 139 255 / .52) 44%, transparent 100%);
+}
+
+.admin-art-blob.is-magenta {
+  right: -12%;
+  bottom: -6%;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(closest-side, #f43c79 0%, rgb(255 96 107 / .64) 46%, transparent 100%);
+}
+
+.admin-art-blob.is-sun {
+  left: 8%;
+  bottom: -22%;
+  width: 86%;
+  height: 82%;
+  background: radial-gradient(closest-side, #ffc04d 0%, rgb(255 179 66 / .52) 48%, transparent 100%);
+}
+
+.admin-art-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 220px at var(--art-x) var(--art-y), rgb(255 255 255 / .24), transparent 72%);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-login-art:hover .admin-art-spotlight {
+    opacity: 1;
+  }
+}
+
+.admin-clock.is-dial {
+  z-index: 1;
+  gap: 18px;
+}
+
+.admin-clock.is-dial::before {
+  z-index: 0;
+}
+
+/* Rotating subtle glass rim sheen around the frosted dial */
+.admin-clock.is-dial::after {
+  content: "";
+  position: absolute;
+  inset: 11.2%;
+  z-index: 0;
+  border-radius: 50%;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgb(255 255 255 / .68) 52deg,
+    transparent 118deg,
+    rgb(255 240 160 / .32) 220deg,
+    transparent 300deg
+  );
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.admin-clock.is-dial .admin-dial {
+  z-index: 1;
+}
+
+.admin-clock.is-dial > .admin-clock-time,
+.admin-clock.is-dial > .admin-clock-meta {
+  position: relative;
+  z-index: 2;
+}
+
+.admin-clock-time {
+  display: inline-flex;
+  line-height: 1;
+}
+
+.admin-clock.is-dial .admin-clock-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.admin-clock-seconds {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  background: rgb(255 255 255 / .26);
+  border: 1px solid rgb(255 255 255 / .38);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.admin-clock-seconds i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--admin-highlight);
+  box-shadow: 0 0 6px rgb(255 240 75 / .9);
+}
+
+/* Dial SVG layers */
+.admin-dial-tick {
+  transition: stroke-opacity .45s ease, stroke .35s ease, stroke-width .35s ease;
+}
+
+.admin-dial-tick.is-hour {
+  stroke: #fff7c2;
+  stroke-opacity: 1;
+  stroke-width: 2.1;
+}
+
+.admin-dial-tick.is-active {
+  stroke: var(--admin-highlight);
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 4px rgb(255 240 75 / .8));
+}
+
+.admin-dial-tick.is-trail[data-trail="1"] { stroke-opacity: .92; stroke-width: 1.8; }
+.admin-dial-tick.is-trail[data-trail="2"] { stroke-opacity: .80; }
+.admin-dial-tick.is-trail[data-trail="3"] { stroke-opacity: .68; }
+.admin-dial-tick.is-trail[data-trail="4"] { stroke-opacity: .58; }
+.admin-dial-tick.is-trail[data-trail="5"] { stroke-opacity: .50; }
+
+.admin-dial-inner-ring {
+  transform-origin: 160px 160px;
+  will-change: transform;
+}
+
+.admin-dial-minute {
+  transform-origin: 160px 160px;
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+
+.admin-dial-sweep {
+  transform-origin: 160px 160px;
+  transform: rotate(var(--admin-sec-angle, 0deg));
+  will-change: transform;
+}
+
+.admin-dial-comet-glow {
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  opacity: .24;
+}
+
+.admin-dial-comet {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.admin-dial-orb-halo {
+  fill: var(--admin-highlight);
+  opacity: .28;
+  transform-origin: 160px 36px;
+  will-change: transform, opacity;
+}
+
+.admin-dial-orb {
+  fill: var(--admin-highlight);
+  filter: drop-shadow(0 0 7px rgb(255 240 75 / .82));
+}
+
+/* Mobile refinements matching admin.css breakpoints */
+@media (max-width: 760px) {
+  .admin-clock.is-dial {
+    gap: 8px;
+  }
+
+  .admin-clock.is-dial::after {
+    display: none;
+  }
+
+  .admin-clock.is-dial .admin-clock-meta {
+    font-size: 13px;
+    gap: 7px;
+  }
+
+  .admin-clock-seconds {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+
+  .admin-backdrop-orbits {
+    opacity: .68;
+  }
+}
+
+/* ── Active Motion (strictly opt-in via prefers-reduced-motion) ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance choreography */
+  .admin-login-art {
+    animation: admin-login-rise 620ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+
+  .admin-login-card {
+    animation: admin-login-rise 620ms 90ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+
+  .admin-login-bar {
+    animation: admin-login-fade 480ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+
+  /* Clock dial live mechanics */
+  .admin-dial-sweep {
+    transform: none;
+    animation: admin-dial-rotate 60s linear infinite;
+    animation-delay: var(--admin-sec-delay, 0s);
+  }
+
+  .admin-dial-inner-ring {
+    animation: admin-dial-rotate 96s linear infinite reverse;
+  }
+
+  .admin-dial-orb-halo {
+    animation: admin-orb-pulse 2.2s ease-in-out infinite;
+  }
+
+  .admin-clock.is-dial .admin-dot-colon {
+    animation: admin-colon-pulse 2s ease-in-out infinite;
+  }
+
+  .admin-clock.is-dial .admin-clock-seconds i {
+    animation: admin-sec-dot 1s ease-in-out infinite;
+  }
+
+  .admin-clock.is-dial .admin-clock-time {
+    animation: admin-time-settle 380ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .admin-clock.is-dial::after {
+    animation: admin-dial-rotate 22s linear infinite;
+  }
+
+  /* Living aurora inside the clock card */
+  .admin-art-blob.is-violet {
+    animation: admin-art-drift-1 14s ease-in-out infinite alternate;
+  }
+
+  .admin-art-blob.is-magenta {
+    animation: admin-art-drift-2 17s ease-in-out infinite alternate;
+  }
+
+  .admin-art-blob.is-sun {
+    animation: admin-art-drift-3 19s ease-in-out infinite alternate;
+  }
+
+  /* Ambient background motion */
+  .admin-aurora-blob.is-indigo {
+    animation: admin-bg-drift-1 22s ease-in-out infinite alternate;
+  }
+
+  .admin-aurora-blob.is-rose {
+    animation: admin-bg-drift-2 26s ease-in-out infinite alternate;
+  }
+
+  .admin-aurora-blob.is-amber {
+    animation: admin-bg-drift-3 24s ease-in-out infinite alternate;
+  }
+
+  .admin-aurora-blob.is-sky {
+    animation: admin-bg-drift-4 28s ease-in-out infinite alternate;
+  }
+
+  .admin-backdrop-grid-sheen {
+    animation: admin-sheen-sweep 16s ease-in-out infinite alternate;
+  }
+
+  .admin-backdrop-orbit.is-outer {
+    animation: admin-dial-rotate 180s linear infinite;
+  }
+
+  .admin-backdrop-orbit.is-middle {
+    animation: admin-dial-rotate 120s linear infinite reverse;
+  }
+
+  .admin-backdrop-orbit.is-inner {
+    animation: admin-dial-rotate 84s linear infinite;
+  }
+
+  .admin-orbit-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: admin-node-breathe 4.4s ease-in-out infinite alternate;
+  }
+
+  .admin-orbit-node.is-rose { animation-delay: -1.3s; }
+  .admin-orbit-node.is-amber { animation-delay: -2.6s; }
+  .admin-orbit-node.is-highlight { animation-duration: 3.1s; animation-delay: -.8s; }
+
+  .admin-mote.is-1  { animation: admin-mote-a 16s -2s ease-in-out infinite alternate; }
+  .admin-mote.is-2  { animation: admin-mote-b 19s -7s ease-in-out infinite alternate; }
+  .admin-mote.is-3  { animation: admin-mote-c 14s -4s ease-in-out infinite alternate; }
+  .admin-mote.is-4  { animation: admin-mote-a 22s -11s ease-in-out infinite alternate; }
+  .admin-mote.is-5  { animation: admin-mote-b 17s -5s ease-in-out infinite alternate; }
+  .admin-mote.is-6  { animation: admin-mote-c 21s -9s ease-in-out infinite alternate; }
+  .admin-mote.is-7  { animation: admin-mote-a 18s -13s ease-in-out infinite alternate; }
+  .admin-mote.is-8  { animation: admin-mote-b 24s -3s ease-in-out infinite alternate; }
+  .admin-mote.is-9  { animation: admin-mote-c 15s -8s ease-in-out infinite alternate; }
+  .admin-mote.is-10 { animation: admin-mote-a 20s -6s ease-in-out infinite alternate; }
+  .admin-mote.is-11 { animation: admin-mote-b 13s -10s ease-in-out infinite alternate; }
+  .admin-mote.is-12 { animation: admin-mote-c 23s -1s ease-in-out infinite alternate; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-login-backdrop *,
+  .admin-login-art,
+  .admin-login-art *,
+  .admin-login-card,
+  .admin-login-bar,
+  .admin-dial *,
+  .admin-clock.is-dial::after,
+  .admin-clock.is-dial .admin-dot-colon,
+  .admin-clock.is-dial .admin-clock-seconds i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes admin-dial-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes admin-orb-pulse {
+  0%, 100% { transform: scale(.86); opacity: .22; }
+  50% { transform: scale(1.42); opacity: .48; }
+}
+
+@keyframes admin-colon-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .28; }
+}
+
+@keyframes admin-sec-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .35; transform: scale(.72); }
+}
+
+@keyframes admin-time-settle {
+  from { opacity: .72; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-login-rise {
+  from { opacity: 0; transform: translateY(18px) scale(.982); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes admin-login-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes admin-art-drift-1 {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  100% { transform: translate3d(18%, 16%, 0) scale(1.16); }
+}
+
+@keyframes admin-art-drift-2 {
+  0% { transform: translate3d(2%, 4%, 0) scale(1.04); }
+  100% { transform: translate3d(-16%, -14%, 0) scale(.94); }
+}
+
+@keyframes admin-art-drift-3 {
+  0% { transform: translate3d(-6%, 2%, 0) scale(.96); }
+  100% { transform: translate3d(16%, -18%, 0) scale(1.14); }
+}
+
+@keyframes admin-bg-drift-1 {
+  0% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  100% { transform: translate3d(14%, 12%, 0) scale(1.14); }
+}
+
+@keyframes admin-bg-drift-2 {
+  0% { transform: translate3d(4%, 2%, 0) scale(1.06); }
+  100% { transform: translate3d(-14%, -10%, 0) scale(.96); }
+}
+
+@keyframes admin-bg-drift-3 {
+  0% { transform: translate3d(-6%, 4%, 0) scale(.96); }
+  100% { transform: translate3d(16%, -12%, 0) scale(1.12); }
+}
+
+@keyframes admin-bg-drift-4 {
+  0% { transform: translate3d(6%, -4%, 0) scale(1); }
+  100% { transform: translate3d(-12%, 14%, 0) scale(1.15); }
+}
+
+@keyframes admin-sheen-sweep {
+  0% { transform: translate3d(-24%, -8%, 0); }
+  100% { transform: translate3d(24%, 8%, 0); }
+}
+
+@keyframes admin-mote-a {
+  0% { transform: translate3d(0, 14px, 0) scale(.86); opacity: .35; }
+  50% { opacity: .95; }
+  100% { transform: translate3d(18px, -28px, 0) scale(1.18); opacity: .45; }
+}
+
+@keyframes admin-mote-b {
+  0% { transform: translate3d(0, -10px, 0) scale(1.1); opacity: .42; }
+  50% { opacity: .92; }
+  100% { transform: translate3d(-20px, -34px, 0) scale(.78); opacity: .3; }
+}
+
+@keyframes admin-mote-c {
+  0% { transform: translate3d(-10px, 10px, 0) scale(.72); opacity: .28; }
+  50% { opacity: 1; }
+  100% { transform: translate3d(14px, -22px, 0) scale(1.12); opacity: .48; }
+}
+
+@keyframes admin-node-breathe {
+  0% { opacity: .45; transform: scale(.86); }
+  100% { opacity: 1; transform: scale(1.22); }
+}
