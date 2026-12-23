@@ -664,15 +664,24 @@ export const ABOUT_DATA = {
   ],
 };
 
+export const CONTACT_PROFILE_DEFAULTS = {
+  youtube: 'https://www.youtube.com/@dogfishgcordialf',
+  youtubeUser: '@dogfishgcordialf',
+  x: 'https://x.com/song_breezed',
+  xUser: '@song_breezed',
+  instagram: 'https://www.instagram.com/song_breezee/',
+  instagramUser: '@song_breezee',
+  tiktok: 'https://www.tiktok.com/@song_breeze',
+  tiktokUser: '@song_breeze',
+};
+
 export const CONTACT_DATA = {
   email: 'dogfishgcordialf@gmail.com',
   github: 'https://github.com/Songbreezegit',
   githubUser: '@Songbreezegit',
-  x: 'https://x.com/song_breezed',
-  xUser: '@song_breezed',
   bilibili: 'https://space.bilibili.com/399489276',
   bilibiliUser: 'song_breeze',
-  status: 'Open for freelance, interesting open-source collabs & discussions.',
+  ...CONTACT_PROFILE_DEFAULTS,
 };
 
 export const SOCIAL_PROFILES = {

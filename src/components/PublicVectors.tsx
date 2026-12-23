@@ -108,11 +108,11 @@ export function EmailIconTile() {
   );
 }
 
-export function SocialIconTile({
-  platform,
-}: {
-  platform: 'github' | 'bilibili' | 'xiaohongshu' | 'douyin';
-}) {
+export type SocialPlatform =
+  | 'github' | 'bilibili' | 'xiaohongshu' | 'douyin'
+  | 'youtube' | 'x' | 'instagram' | 'tiktok';
+
+export function SocialIconTile({ platform }: { platform: SocialPlatform }) {
   return (
     <span className={`social-icon-tile social-icon-${platform}`} aria-hidden="true">
       {platform === 'github' && (
@@ -133,7 +133,24 @@ export function SocialIconTile({
           <path d="M7.5 15V9.2l2.1 3.1 2.1-3.1V15M15 9.2h2.2m-1.1 0v5.8m-1.6 0h3.2" />
         </svg>
       )}
-      {platform === 'douyin' && (
+      {platform === 'youtube' && (
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path fillRule="evenodd" d="M12 4.5c-2.5 0-6.1.1-7.7.5A3.4 3.4 0 0 0 1.8 7.5a24.4 24.4 0 0 0 0 9A3.4 3.4 0 0 0 4.3 19c1.6.4 5.2.5 7.7.5s6.1-.1 7.7-.5a3.4 3.4 0 0 0 2.5-2.5 24.4 24.4 0 0 0 0-9A3.4 3.4 0 0 0 19.7 5c-1.6-.4-5.2-.5-7.7-.5Zm-2.1 4.1v6.8l5.9-3.4Z" />
+        </svg>
+      )}
+      {platform === 'x' && (
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path fillRule="evenodd" d="M3 3h5.9l4.5 6.1L18.7 3h2.2l-6.5 7.4L21.9 21H16l-4.9-6.7L5.2 21H3l7.1-8.1L3 3Zm3.2 1.6 10.6 14.8h1.9L8.1 4.6Z" />
+        </svg>
+      )}
+      {platform === 'instagram' && (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="3" width="18" height="18" rx="5.5" />
+          <circle cx="12" cy="12" r="4.2" />
+          <circle cx="17.6" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      )}
+      {(platform === 'douyin' || platform === 'tiktok') && (
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M14.3 3.5h2.4c.2 2.1 1.4 3.4 3.4 3.6v2.4c-1.3 0-2.5-.4-3.4-1.1v6.2a5.2 5.2 0 1 1-4.5-5.1v2.5a2.8 2.8 0 1 0 2.1 2.7V3.5Z" />
         </svg>

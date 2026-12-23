@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { validateSiteSettingsInput } from '../lib/contentValidation';
-import { PROFILE, ABOUT_DATA, CONTACT_DATA } from '../data/portfolioData';
+import { PROFILE, ABOUT_DATA, CONTACT_DATA, CONTACT_PROFILE_DEFAULTS } from '../data/portfolioData';
 import type { SiteSettingsRecord } from '../types/database';
 
 export async function fetchSiteSettings(): Promise<SiteSettingsRecord | null> {
@@ -29,7 +29,8 @@ export function normalizeSiteSettings(data: SiteSettingsRecord): SiteSettingsRec
   return {
     ...data,
     currently: { text: '', building: '', learning: '', exploring: '', date: '', ...(data.currently as Partial<SiteSettingsRecord['currently']>) },
-    contact: { email: '', github: '', x: '', bilibili: '', ...(data.contact as Partial<SiteSettingsRecord['contact']>) },
+    // Existing settings predate these profiles. Explicitly cleared links stay hidden.
+    contact: { email: '', github: '', bilibili: '', ...CONTACT_PROFILE_DEFAULTS, ...(data.contact as Partial<SiteSettingsRecord['contact']>) },
     about: { greeting: '', role: '', bio: '', location: '', ...(data.about as Partial<SiteSettingsRecord['about']>),
       whatIDo: data.about?.whatIDo || [], techStack: data.about?.techStack || [],
       now: data.about?.now || [], path: data.about?.path || [] },

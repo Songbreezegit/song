@@ -9,6 +9,10 @@ import { AdminEditorHeader, AdminEditorNavigation } from '../components/AdminEdi
 
 const sections = [{ id: 'site-profile', label: '首页简介' }, { id: 'site-currently', label: '近况状态' }, { id: 'site-contact', label: '联系方式' }, { id: 'site-about', label: '关于我' }];
 const aboutLabels = { greeting: '开场问候', role: '身份与角色', bio: '个人介绍', location: '个人档案所在地' };
+const contactProfiles = [
+  ['github', 'GitHub'], ['bilibili', 'Bilibili'], ['youtube', 'YouTube'],
+  ['x', 'X (Twitter)'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'],
+] as const;
 
 export function AdminSiteSettings() {
   const { draft, setField, setCurrentlyField, setContactField, setAboutField, loading, saving, loadFailed: loadError,
@@ -140,101 +144,41 @@ export function AdminSiteSettings() {
               <h3 className="admin-card-title">联系方式与社交账号</h3>
             </div>
 
-            <div className="admin-grid-2">
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-email">联系邮箱</label>
-                <input
-                  id="contact-email"
-                  type="email"
-                  className="admin-input"
-                  value={draft.contact.email || ''}
-                  onChange={(e) => setContactField('email', e.target.value)}
-                />
-              </div>
-
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-status">开放状态提示</label>
-                <input
-                  id="contact-status"
-                  type="text"
-                  className="admin-input"
-                  value={draft.contact.status || ''}
-                  onChange={(e) => setContactField('status', e.target.value)}
-                />
-              </div>
+            <div className="admin-form-group">
+              <label className="admin-label" htmlFor="contact-email">联系邮箱</label>
+              <input
+                id="contact-email"
+                type="email"
+                className="admin-input"
+                value={draft.contact.email || ''}
+                onChange={(e) => setContactField('email', e.target.value)}
+              />
             </div>
 
-            <div className="admin-grid-2">
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-github">GitHub 链接</label>
-                <input
-                  id="contact-github"
-                  type="url"
-                  className="admin-input"
-                  value={draft.contact.github || ''}
-                  onChange={(e) => setContactField('github', e.target.value)}
-                />
+            {contactProfiles.map(([platform, label]) => (
+              <div className="admin-grid-2" key={platform}>
+                <div className="admin-form-group">
+                  <label className="admin-label" htmlFor={`contact-${platform}`}>{label} 主页链接</label>
+                  <input
+                    id={`contact-${platform}`}
+                    type="url"
+                    className="admin-input"
+                    value={draft.contact[platform] || ''}
+                    onChange={(e) => setContactField(platform, e.target.value)}
+                  />
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-label" htmlFor={`contact-${platform}-user`}>{label} 用户名</label>
+                  <input
+                    id={`contact-${platform}-user`}
+                    type="text"
+                    className="admin-input"
+                    value={draft.contact[`${platform}User`] || ''}
+                    onChange={(e) => setContactField(`${platform}User`, e.target.value)}
+                  />
+                </div>
               </div>
-
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-github-user">GitHub 用户名</label>
-                <input
-                  id="contact-github-user"
-                  type="text"
-                  className="admin-input"
-                  value={draft.contact.githubUser || ''}
-                  onChange={(e) => setContactField('githubUser', e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="admin-grid-2">
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-x">X (Twitter) 链接</label>
-                <input
-                  id="contact-x"
-                  type="url"
-                  className="admin-input"
-                  value={draft.contact.x || ''}
-                  onChange={(e) => setContactField('x', e.target.value)}
-                />
-              </div>
-
-              <div className="admin-form-group">
-                <label className="admin-label" htmlFor="contact-x-user">X (Twitter) 用户名</label>
-                <input
-                  id="contact-x-user"
-                  type="text"
-                  className="admin-input"
-                  value={draft.contact.xUser || ''}
-                  onChange={(e) => setContactField('xUser', e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="admin-grid-2">
-              <div className="admin-form-group" style={{ marginBottom: 0 }}>
-                <label className="admin-label" htmlFor="contact-bilibili">Bilibili 主页链接</label>
-                <input
-                  id="contact-bilibili"
-                  type="url"
-                  className="admin-input"
-                  value={draft.contact.bilibili || ''}
-                  onChange={(e) => setContactField('bilibili', e.target.value)}
-                />
-              </div>
-
-              <div className="admin-form-group" style={{ marginBottom: 0 }}>
-                <label className="admin-label" htmlFor="contact-bilibili-user">Bilibili 用户名</label>
-                <input
-                  id="contact-bilibili-user"
-                  type="text"
-                  className="admin-input"
-                  value={draft.contact.bilibiliUser || ''}
-                  onChange={(e) => setContactField('bilibiliUser', e.target.value)}
-                />
-              </div>
-            </div>
+            ))}
           </div>
 
           <div className="admin-card admin-editor-section" id="site-about">
