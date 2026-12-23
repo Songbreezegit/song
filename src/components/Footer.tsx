@@ -1,4 +1,5 @@
 import { ArrowUp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/useI18n';
 
 export function FooterRegistration() {
@@ -30,10 +31,15 @@ export function Footer() {
           <span>{t('common.copyright', { year: new Date().getFullYear() })}</span>
           <FooterRegistration />
         </div>
-        <a href={`/${language}/`} onClick={handleBackToTop} className="text-link">
-          {t('common.backToTop')}
-          <ArrowUp size={16} />
-        </a>
+        <div className="footer-actions">
+          <Link to="/admin/login" className="footer-admin-link">
+            {t('common.nav.adminLogin')}
+          </Link>
+          <a href={`/${language}/`} onClick={handleBackToTop} className="text-link footer-top-link">
+            {t('common.backToTop')}
+            <ArrowUp size={15} />
+          </a>
+        </div>
       </div>
     </footer>
   );

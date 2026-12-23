@@ -17,11 +17,14 @@
     "ariaOpenMenu": "メニューを開く",
     "ariaCloseMenu": "メニューを閉じる",
     "ariaThemeLight": "ライトモードに切り替え",
-    "ariaThemeDark": "ダークモードに切り替え"
+    "ariaThemeDark": "ダークモードに切り替え",
+    "ariaLangSwitcher": "言語切り替え",
+    "ariaSwitchLang": "{lang} に切り替え"
   },
   "actions": {
     "viewWork": "作品を見る",
-    "letsTalk": "話してみる",
+    "readNotes": "ノートを読む",
+    "letsTalk": "連絡する",
     "readMore": "続きを読む",
     "viewProject": "プロジェクトを見る",
     "viewSource": "ソースコード",

@@ -1,12 +1,13 @@
 {
   "eyebrow": "03 / The person behind the pixels",
-  "titleMain": "about",
+  "titleMain": "about ",
   "titleSub1": "this ",
   "titleSub2": "builder.",
   "introGreeting": "こんにちは、松屿（ヤン・ソン）です。",
   "introSub": "学び、創り、分かち合う歩みの中で、成長を続けています。",
   "role": "Developer / Designer / Builder / Open Source",
-  "illustrationAlt": "ソファでラップトップを開く松屿と、隣にいる猫と植物",
+  "illustrationAlt": "カメラを下げて自転車に乗る松屿と、前かごに座る猫",
+  "interactLabel": "自転車の車輪を回しシャッターを切るアニメーションを再生",
   "whoIAm": {
     "eyebrow": "Who I am",
     "title": "素朴な機能に、丁寧な手触りを。",

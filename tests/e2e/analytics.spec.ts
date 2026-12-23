@@ -40,7 +40,7 @@ test('public views count document and section navigation while language, theme a
   await page.goto('/zh/');
   await expect(page.getByRole('button', { name: '查看项目：Analytics project', exact: true })).toBeVisible();
   await expect.poll(() => counts(state)).toEqual({ pageViews: 1, projects: 0, articles: 0 });
-  await page.getByRole('group', { name: 'Language switcher' }).getByRole('button', { name: 'Switch to English', exact: true }).click();
+  await page.getByRole('group', { name: '语言切换' }).getByRole('button', { name: '切换为 English', exact: true }).click();
   await expect(page).toHaveURL(/\/en\/$/);
   await page.locator('.site-header .header-actions > button.icon-button').first().click();
   await expect(page.locator('.theme-transition-origin')).toHaveCount(0);

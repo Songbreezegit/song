@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { Asset } from './Asset';
+import { NoteEmblem } from './PublicVectors';
 import type { Article } from '../data/portfolioData';
 import { useI18n } from '../i18n/useI18n';
 
@@ -21,20 +21,23 @@ export function NoteCard({
         aria-label={t('notes.readAria', { title: article.title })}
       >
         <div className="note-meta">
-          <time>{article.date}</time>
-          <span>
+          <time className="note-date-pill">{article.date}</time>
+          <span className="note-cat-pill">
             {article.category} · {article.readTime}
           </span>
         </div>
-        {featured && <Asset name="notes-icon-sprout" className="note-sprout" />}
+        {featured && <NoteEmblem />}
         <h3>
-          {article.title}
-          <ArrowUpRight size={21} />
+          <span>{article.title}</span>
+          <span className="studio-circle-arrow" aria-hidden="true">
+            <ArrowUpRight size={18} />
+          </span>
         </h3>
         <p>{article.excerpt}</p>
         {featured && (
-          <span className="text-link">
-            {t('notes.readNote')} <ArrowUpRight size={18} />
+          <span className="text-link note-read-link">
+            {t('notes.readNote')}
+            <ArrowUpRight size={16} />
           </span>
         )}
       </button>

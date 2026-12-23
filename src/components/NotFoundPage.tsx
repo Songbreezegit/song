@@ -23,7 +23,7 @@ export function NotFoundPage() {
     <div className="not-found-page">
       <header className="site-header scrolled">
         <div className="container header-inner">
-          <Link to={`/${language}/`} className="brand" aria-label="SONG ISLE">
+          <Link to={`/${language}/`} className="brand" aria-label={t('common.nav.ariaBrand')}>
             <Asset name="home-logo-wordmark" eager />
           </Link>
           <div className="header-actions">
@@ -59,11 +59,16 @@ export function NotFoundPage() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <Link to={`/${language}/`} className="footer-brand">
-            SONG ISLE<span>Small things, made with care.</span>
+            SONG ISLE<span>{t('common.brandSubtitle')}</span>
           </Link>
           <div className="footer-meta">
-            <span>© {new Date().getFullYear()} 松屿</span>
+            <span>{t('common.copyright', { year: new Date().getFullYear() })}</span>
             <FooterRegistration />
+          </div>
+          <div className="footer-actions">
+            <Link to="/admin/login" className="footer-admin-link">
+              {t('common.nav.adminLogin')}
+            </Link>
           </div>
         </div>
       </footer>

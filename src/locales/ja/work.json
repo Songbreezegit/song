@@ -3,7 +3,8 @@
   "titleMain": "Small projects.",
   "titleSub": "Useful things.",
   "intro": "コードとデザインで、日々の暮らしを少し良くする小さなものづくりを。",
-  "illustrationAlt": "デスクで猫と一緒にプロジェクトを作る松屿",
+  "illustrationAlt": "スツールに座って絵を描く松屿と、膝の上でくつろぐ猫",
+  "interactLabel": "タブレットで画面ラフを描くアニメーションを再生",
   "emptyMessage": "公開中のプロジェクトはまだありません。",
   "sloganAlt": "Small Projects. Big Changes.",
   "collapse": "プロジェクトを閉じる",
@@ -18,6 +19,10 @@
     "downloadAndroid": "Android 版をダウンロード",
     "projectWebsite": "公式サイト",
     "closeAria": "詳細を閉じる",
-    "emptyDetail": "コンテンツが見つかりませんでした。未公開または削除された可能性があります。"
+    "emptyDetail": "コンテンツが見つかりませんでした。未公開または削除された可能性があります。",
+    "prevNote": "前の記事",
+    "nextNote": "次の記事",
+    "wrapCode": "折り返す",
+    "unwrapCode": "横スクロール"
   }
 }

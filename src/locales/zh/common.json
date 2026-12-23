@@ -1,7 +1,7 @@
 {
   "brand": "松屿 · SONG ISLE",
-  "brandTagline": "Notes, tools, experiments and things I build.",
-  "brandSubtitle": "Small things, made with care.",
+  "brandTagline": "笔记、工具与日常记录",
+  "brandSubtitle": "做点顺手的小东西",
   "copyright": "© {year} 松屿",
   "skipToContent": "跳至主要内容",
   "backToTop": "回到顶部",
@@ -17,17 +17,20 @@
     "ariaOpenMenu": "打开菜单",
     "ariaCloseMenu": "关闭菜单",
     "ariaThemeLight": "切换浅色模式",
-    "ariaThemeDark": "切换深色模式"
+    "ariaThemeDark": "切换深色模式",
+    "ariaLangSwitcher": "语言切换",
+    "ariaSwitchLang": "切换为 {lang}"
   },
   "actions": {
     "viewWork": "查看作品",
-    "letsTalk": "联系交流",
+    "readNotes": "阅读笔记",
+    "letsTalk": "联系",
     "readMore": "阅读更多",
     "viewProject": "查看项目",
     "viewSource": "查看源码",
     "projectWebsite": "项目官网",
     "copyEmail": "复制邮箱",
-    "emailCopied": "邮箱已复制",
+    "emailCopied": "已复制邮箱",
     "copyFailed": "未能复制，请手动选择复制",
     "copy": "复制",
     "copied": "已复制",
@@ -42,8 +45,8 @@
   },
   "notFound": {
     "badge": "404",
-    "title": "页面迷航于松屿",
-    "description": "抱歉，您探索的路径不存在或已被移动到新的海域。",
+    "title": "页面不存在",
+    "description": "你访问的地址不存在，或已经移到别处。",
     "backHome": "返回首页"
   }
 }

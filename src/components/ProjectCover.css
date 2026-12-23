@@ -17,8 +17,8 @@
  aspect-ratio: 16 / 9;
  overflow: hidden;
  isolation: isolate;
- border-radius: var(--work-cover-radius);
- background: var(--soft-green);
+ border-radius: 20px;
+ background: var(--surface-subtle);
  transition: transform var(--work-cover-transition);
 }
 .project-cover-placeholder, .project-cover-overlay, .project-cover-foreground {
@@ -29,8 +29,8 @@
 .project-cover-placeholder {
  display: grid;
  place-items: center;
- background: radial-gradient(ellipse at 25% 20%, var(--paper), transparent 70%), linear-gradient(135deg, var(--soft-green), var(--soft-blue));
- color: var(--sage);
+ background: var(--surface-subtle);
+ color: var(--accent);
 }
 .project-cover-placeholder svg { width: 17%; height: 30%; stroke-width: 1; opacity: .55; }
 .project-cover[data-state="loaded"] .project-cover-placeholder svg { visibility: hidden; }

@@ -1,16 +1,17 @@
 {
-  "eyebrow": "04 / Good ideas start with hello",
-  "titleMain": "let's",
-  "titleSub1": "talk",
-  "titleSub2": "next.",
-  "intro": "如果你也对有趣的想法、产品、开源项目感兴趣，欢迎来聊聊，一起创造一些有用的东西。",
-  "illustrationAlt": "松屿端着咖啡坐在桌边，等待新的想法与交流",
-  "ctaEmail": "Send Email",
-  "ctaGithub": "View GitHub",
-  "dropLine": "DROP ME A LINE",
+  "eyebrow": "04 / 联系",
+  "titleMain": "有想法，",
+  "titleSub1": "欢迎",
+  "titleSub2": "聊聊。",
+  "intro": "无论是技术问题、开源合作，还是打个招呼，都可以给我发邮件。",
+  "illustrationAlt": "松屿端着咖啡挥手打招呼，信封浮在身旁，小猫也抬爪问好",
+  "interactLabel": "播放挥手寄信动画",
+  "ctaEmail": "发邮件",
+  "ctaGithub": "看 GitHub",
+  "dropLine": "电子邮箱",
   "copyEmailAria": "复制邮箱",
   "emailCopied": "邮箱已复制",
   "copyFailed": "未能复制，请选中下方邮箱地址手动复制",
-  "signoff": "See you on the internet.",
-  "statusDefault": "目前对开源协作、技术探讨与有趣的小项目保持开放交流。"
+  "signoff": "网上见。",
+  "statusDefault": "欢迎开源协作与技术交流。"
 }

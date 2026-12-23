@@ -2,7 +2,9 @@ import { useState, useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { DataState, type DataStateProps } from '../DataState';
 import { type Article, resolveArticle } from '../../data/portfolioData';
-import { Asset, FloatingBadge } from '../Asset';
+import { SketchIllustration } from '../SketchIllustration';
+import { SceneFxOverlay } from '../SceneFxOverlay';
+import { StudioOrb } from '../PublicVectors';
 import { NoteCard } from '../NoteCard';
 import { ScrollReveal } from '../ScrollReveal';
 import { useI18n } from '../../i18n/useI18n';
@@ -29,7 +31,6 @@ export function NotesSection({
     if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const from = previous.getBoundingClientRect();
       const to = button.getBoundingClientRect();
-      // Slide within a row. After a line break, bring the pill in locally.
       const sameRow = Math.abs(to.top - from.top) < 2;
       const offset = from.left - to.left + (from.width - to.width) / 2;
       button.style.setProperty('--filter-from', sameRow
@@ -56,16 +57,25 @@ export function NotesSection({
   return (
     <section id="notes" className="section notes-section">
       <div className="container">
-        <ScrollReveal className="notes-heading">
-          <div className="notes-illustration">
-            <Asset
-              name="notes-hero-illustration"
+        <ScrollReveal className="studio-section-bar is-reverse notes-heading">
+          <div className="notes-illustration studio-sketch-open">
+            <SketchIllustration
+              name="notes-studio"
               alt={t('notes.illustrationAlt')}
+              overlay={(geometry) => (
+                <SceneFxOverlay
+                  scene="notes-studio"
+                  geometry={geometry}
+                  label={t('notes.interactLabel')}
+                />
+              )}
             />
-            <FloatingBadge name="notes-badge-self-learning" />
           </div>
-          <div>
-            <p className="eyebrow">{t('notes.eyebrow')}</p>
+          <div className="studio-section-copy">
+            <div className="studio-section-eyebrow">
+              <StudioOrb tone="rose" size={20} />
+              <p className="eyebrow">{t('notes.eyebrow')}</p>
+            </div>
             <h2>
               {t('notes.titleMain')}
               <br />
@@ -86,13 +96,13 @@ export function NotesSection({
 
         <div className="notes-grid">
           {featuredArticle && (
-            <ScrollReveal>
+            <ScrollReveal className="notes-featured-slot">
               <NoteCard article={featuredArticle} onSelect={onSelectArticle} featured />
             </ScrollReveal>
           )}
           <div className="note-stack">
             {stackArticles.map((a, i) => (
-              <ScrollReveal key={a.id} delayMs={i * 75}>
+              <ScrollReveal key={a.id} delayMs={i * 55}>
                 <NoteCard article={a} onSelect={onSelectArticle} />
               </ScrollReveal>
             ))}
@@ -102,20 +112,15 @@ export function NotesSection({
         <div className="notes-bottom">
           {dataList.length > 4 && (
             <button
-              className="text-link"
+              className="studio-pill-btn text-link"
               aria-expanded={expanded}
               aria-controls="notes-archive"
               onClick={() => setExpanded(!expanded)}
             >
               {expanded ? t('notes.collapse') : t('notes.browseAll', { count: dataList.length })}
-              <ArrowRight size={18} />
+              <ArrowRight size={17} />
             </button>
           )}
-          <Asset
-            name="notes-slogan-small-notes"
-            className="notes-slogan"
-            alt={t('notes.sloganAlt')}
-          />
         </div>
 
         <div id="notes-archive" hidden={!expanded || dataList.length <= 4} inert={!expanded}>
