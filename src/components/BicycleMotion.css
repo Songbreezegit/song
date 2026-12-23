@@ -1,0 +1,46 @@
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(:has(> .ambient-bike)) and (clip-path: url("#art-mask")) {
+    .ambient-bike > svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      --bike-period: 8.4s;
+    }
+
+    .ambient-bike .bike-spokes {
+      transform-origin: 0 0;
+      animation: bike-roll var(--bike-period) linear infinite;
+    }
+
+    /* One dash pattern travels a wheel circumference per revolution. */
+    .ambient-bike .bike-road {
+      stroke-dasharray: 74 193 13 302 42 106;
+      opacity: .38;
+      animation: bike-road var(--bike-period) linear infinite;
+    }
+
+    .ambient-bike .bike-air {
+      stroke-dasharray: .32 1;
+      animation: bike-breeze 6.8s ease-in-out infinite;
+    }
+
+    .ambient-bike .bike-air-short {
+      animation-delay: -.28s;
+      stroke-width: 2.5;
+    }
+  }
+
+  @keyframes bike-roll {
+    to { transform: rotate(1turn); }
+  }
+
+  @keyframes bike-road {
+    to { stroke-dashoffset: -730; }
+  }
+
+  @keyframes bike-breeze {
+    0%, 32%, 100% { opacity: 0; stroke-dashoffset: .32; }
+    5%, 19% { opacity: .6; }
+    26% { opacity: 0; stroke-dashoffset: -1; }
+  }
+}

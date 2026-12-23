@@ -1,67 +1,128 @@
-/* The SVG and cat button share the coordinate system of the illustration. */
+/* Interactive Open Studio motion; coordinates come from src/data/sceneInteractions.ts. */
 .hero-person { position: relative; }
-.hero-ink { display: none; }
+.hero-ink, .scene-fx, .scene-prop { display: none; }
 .hero-cat {
-  position: absolute; left: 46%; top: 39%; width: 26%; height: 13%; min-height: 44px;
-  background: transparent; border: 0; padding: 0; border-radius: 50%; touch-action: manipulation;
+  position: absolute; min-width: 44px; min-height: 44px;
+  background: transparent; border: 0; padding: 0; border-radius: 28%; touch-action: manipulation; z-index: 3;
 }
 .hero-cat::after {
-  content: '♥'; position: absolute; left: 30%; bottom: 98%; font-size: clamp(16px, 1.7vw, 24px);
-  color: #ce6458; opacity: 0; pointer-events: none;
+  content: '♥'; position: absolute; left: 42%; bottom: 96%; font-size: clamp(16px, 1.7vw, 24px);
+  color: var(--accent-rose); opacity: 0; pointer-events: none;
 }
 .hero-cat:focus-visible::after, .hero-cat:active::after { opacity: 1; }
+.scene-hotspot {
+  position: absolute; min-width: 44px; min-height: 44px;
+  background: transparent; border: 0; padding: 0; border-radius: 26px; touch-action: manipulation; z-index: 3;
+}
+.scene-hotspot:focus-visible, .hero-cat:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scene-hotspot::after {
+  content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; translate: -50% -50%;
+  background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+  opacity: .52; pointer-events: none; transition: opacity var(--fast), scale var(--fast) var(--ease);
+}
+.scene-hotspot-notes::after, .scene-hotspot-contact::after {
+  background: var(--accent-rose); box-shadow: 0 0 0 4px var(--accent-rose-soft);
+}
+.scene-hotspot-work::after { left: 96%; top: 41%; }
+.scene-hotspot-notes::after { left: 4%; top: 78%; }
+.scene-hotspot-about::after { left: 92%; top: 32%; }
+.scene-hotspot-contact::after { left: 96%; top: 18%; }
+.scene-hotspot-plane::after { left: 94%; top: 24%; }
+.scene-hotspot:is(:hover, :focus-visible, :active)::after { opacity: 1; scale: 1.3; }
 .sky-sparks path, .cat-hearts path { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.cat-hearts { fill: #fa9e8f; stroke: #ad4d49; }
+.sky-sparks { color: var(--accent-rose); }
+.cat-hearts { fill: #ff9ab8; stroke: #c93368; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Cancel even an in-flight transition if the preference changes mid-scroll. */
-  .reveal { transition-property: none; }
+  /* Even very short transitions can delay language-dependent font metrics by a frame. */
+  .site, .site *, .site *::before, .site *::after { transition-property: none !important; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .is-entering :is(.hero-copy, .hero-art) { opacity: 0; }
-  .is-ready .hero-copy > .eyebrow,
+  .is-ready .hero-copy > .hero-badge-row,
   .is-ready .hero-copy h1 > span,
   .is-ready .hero-description,
   .is-ready .hero-copy .cta-row,
   .is-ready .hero-meta {
-    animation: isle-rise 520ms var(--ease) backwards;
+    animation: isle-rise 460ms var(--ease) backwards;
   }
-  .is-ready .hero-copy h1 > .hero-name { animation-delay: 50ms; }
-  .is-ready .hero-copy h1 > span:nth-child(2) { animation-delay: 110ms; }
-  .is-ready .hero-copy h1 > .hero-last { animation-delay: 170ms; }
-  .is-ready .hero-description { animation-delay: 230ms; }
-  .is-ready .hero-copy .cta-row { animation-delay: 280ms; }
-  .is-ready .hero-meta { animation-delay: 330ms; }
-  .is-ready .hero-art { animation: isle-illustration 760ms 90ms var(--ease) backwards; }
-  .is-ready .hero-rays path { stroke-dasharray: 1; animation: isle-ray 240ms 340ms var(--ease) backwards; }
-  .is-ready .hero-rays path:nth-child(2) { animation-delay: 415ms; }
-  .is-ready .hero-rays path:nth-child(3) { animation-delay: 490ms; }
-  .is-ready .hero-last::after { transform-origin: left; animation: isle-underline 480ms 460ms var(--ease) backwards; }
+  .is-ready .hero-copy h1 > .hero-name { animation-delay: 40ms; }
+  .is-ready .hero-copy h1 > span:nth-child(2) { animation-delay: 90ms; }
+  .is-ready .hero-copy h1 > .hero-last { animation-delay: 140ms; }
+  .is-ready .hero-description { animation-delay: 190ms; }
+  .is-ready .hero-copy .cta-row { animation-delay: 240ms; }
+  .is-ready .hero-meta { animation-delay: 290ms; }
+  .is-ready .hero-art { animation: isle-illustration 600ms 70ms var(--ease) backwards; }
+  .is-ready .hero-rays path { stroke-dasharray: 1; animation: isle-ray 240ms 280ms var(--ease) backwards; }
+  .is-ready .hero-rays path:nth-child(2) { animation-delay: 350ms; }
+  .is-ready .hero-rays path:nth-child(3) { animation-delay: 420ms; }
+  .is-ready .hero-last::after { transform-origin: left; animation: isle-underline 400ms 380ms var(--ease) backwards; }
+  .is-ready .studio-pulse-dot { animation: studio-pulse 2.4s ease-in-out infinite; }
 
-  .is-ready .hero-ink { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--sage); }
+  .is-ready .hero-ink { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--accent); z-index: 2; }
+  .scene-fx { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--accent); z-index: 2; overflow: visible; }
+  .scene-hotspot::after { animation: studio-beacon 2.8s ease-in-out infinite; }
+  .scene-hotspot:is(:hover, :focus-visible, :active)::after { animation: none; }
+
+  .scene-fx .fx-spark { opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+  .hero-person .scene-prop.is-launched { animation: isle-plane-glide 1450ms ease-in-out; }
+  .contact-illustration .scene-prop.is-launched { animation: isle-mail-swoop 1460ms ease-in-out; }
+
+  /* 00 / Hero paper airplane launch */
+  .scene-fx-plane.is-playing .fx-plane-arc { opacity: 0; animation: isle-plane-arc 1050ms var(--ease) both; color: var(--accent); }
+  .scene-fx-plane.is-playing .fx-spark { animation: isle-twinkle 900ms 180ms var(--ease) both; color: var(--accent-rose); }
+
+  /* 01 / Work tablet sketch + UI card pop */
+  .scene-fx-work.is-playing .fx-work-stroke { opacity: 0; stroke-dasharray: 1; animation: isle-sketch-draw 700ms var(--ease) both; color: var(--accent); }
+  .scene-fx-work.is-playing .fx-work-card { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-card-pop 920ms 160ms var(--ease) both; color: var(--accent); }
+  .scene-fx-work.is-playing .fx-work-bar { opacity: 0; stroke-dasharray: 1; animation: isle-sketch-draw 460ms 280ms var(--ease) both; }
+  .scene-fx-work.is-playing .fx-work-check { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-card-pop 920ms 240ms var(--ease) both; color: var(--accent-rose); }
+  .scene-fx-work.is-playing .fx-work-check path { stroke-dasharray: 1; animation: isle-sketch-draw 420ms 340ms var(--ease) both; }
+  .scene-fx-work.is-playing .fx-spark { animation: isle-twinkle 820ms var(--ease) both; color: var(--accent-rose); }
+
+  /* 02 / Notes writing lines + sleepy cat */
+  .scene-fx-notes.is-playing .fx-notes-lines path { opacity: 0; stroke-dasharray: 1; animation: isle-jot-write 860ms var(--ease) both; color: var(--accent); }
+  .scene-fx-notes.is-playing .fx-notes-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-twinkle 640ms 440ms var(--ease) both; color: var(--accent-rose); }
+  .scene-fx-notes.is-playing .fx-notes-zzz path { opacity: 0; animation: isle-sleep-z 1350ms ease-in-out both; color: var(--accent-rose); }
+
+  /* 03 / About spinning bicycle wheels + breeze + camera shutter */
+  .scene-fx-about.is-playing .fx-wheel-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-wheel-spin 1150ms var(--ease) both; color: var(--accent); }
+  .scene-fx-about.is-playing .fx-wheel-front { animation-delay: 60ms; }
+  .scene-fx-about.is-playing .fx-breeze path { opacity: 0; stroke-dasharray: 1; animation: isle-breeze 920ms var(--ease) both; color: var(--muted); }
+  .scene-fx-about.is-playing .fx-shutter { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-shutter 700ms 140ms var(--ease) both; color: var(--accent-rose); }
+  .scene-fx-about.is-playing .fx-chime-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-ring 720ms 200ms ease-out both; color: var(--accent); }
+
+  /* 04 / Contact envelope swoop + mug steam + waving hello arcs */
+  .scene-fx-contact.is-playing .fx-mail-trail { opacity: 0; animation: isle-mail-trail 1000ms var(--ease) both; color: var(--accent); }
+  .scene-fx-contact.is-playing .fx-steam path { opacity: 0; stroke-dasharray: 1; animation: isle-steam 1200ms ease-out both; color: var(--muted); }
+  .scene-fx-contact.is-playing .fx-wave-arcs path { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-wave-arc 880ms ease-out both; color: var(--accent-rose); }
+  .scene-fx-contact.is-playing .fx-chime-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: isle-ring 720ms 180ms ease-out both; color: var(--accent-rose); }
+  .scene-fx.is-playing .fx-delay-1 { animation-delay: 140ms; }
+  .scene-fx.is-playing .fx-delay-2 { animation-delay: 260ms; }
+  .scene-fx .fx-notes-zzz path { transform-box: fill-box; transform-origin: center; }
   .hero-ink :is(.orbit-trace, .orbit-ripple, .cat-nap path) { opacity: 0; }
-  .orbit-trace { stroke-width: 17; stroke-dasharray: 1 110; animation: isle-orbit 780ms 540ms ease-in; }
-  .orbit-far { animation: isle-orbit 260ms 1480ms ease-out; }
-  .orbit-ripple { transform-box: fill-box; transform-origin: center; animation: isle-ring 620ms 1660ms ease-out; }
-  .cat-nap path { animation: isle-nap 1500ms 1120ms ease-in-out; }
-  .cat-nap path + path { animation-delay: 1370ms; }
-  .sky-sparks path { animation: isle-twinkle 1050ms 710ms var(--ease); }
-  .sky-sparks path:nth-child(2) { animation-delay: 880ms; }
-  .sky-sparks path:last-child { animation-delay: 1750ms; }
+  .orbit-trace { stroke-dasharray: 18 24; animation: isle-orbit 900ms 440ms ease-in; color: var(--accent); }
+  .orbit-far { animation: isle-orbit 340ms 1280ms ease-out; color: var(--accent-rose); }
+  .orbit-ripple { transform-box: fill-box; transform-origin: center; animation: isle-ring 620ms 1480ms ease-out; color: var(--accent-rose); }
+  .cat-nap path { animation: isle-nap 1500ms 980ms ease-in-out; color: var(--accent); }
+  .cat-nap path + path { animation-delay: 1220ms; }
+  .sky-sparks path { animation: isle-twinkle 1050ms 620ms var(--ease); }
+  .sky-sparks path:nth-child(2) { animation-delay: 800ms; }
+  .sky-sparks path:last-child { animation-delay: 1580ms; }
   .is-petted .cat-nap path { animation: none; }
   .is-petted .cat-hearts path { animation: isle-heart 1150ms ease-out; }
   .is-petted .cat-hearts path:nth-child(2) { animation-delay: 140ms; }
   .is-petted .cat-hearts path:last-child { animation-delay: 260ms; }
   .hero-cat:has(+ .hero-ink.is-petted)::after { opacity: 0; }
 
-  /* Keep the rise below the observer's entry threshold, even for short note rows. */
+  /* Subtle, fast replayable scroll-reveal preserving edge feathering. */
   .reveal {
-    --reveal-blur: clamp(3px, .36vw, 4.5px);
+    --reveal-blur: clamp(1px, .14vw, 1.8px);
     --reveal-ease: cubic-bezier(.24, .12, .28, 1);
     mask-position: center;
   }
-  /* The opaque center extends past the artwork before the mask is removed. */
   .reveal[data-reveal-edge]:not(:focus-within) {
     mask-image: linear-gradient(transparent 9%, #0003 16%, #000c 27%, #000 34% 66%, #000c 73%, #0003 84%, transparent 91%);
     mask-size: 100% 400%;
@@ -76,55 +137,47 @@
   }
   .reveal:not(.is-visible):not(:focus-within) {
     opacity: 0;
-    transform: translateY(min(18px, 6%));
+    transform: translateY(min(14px, 5%));
   }
   .reveal.is-visible {
-    transition: opacity 760ms var(--reveal-ease), filter 900ms var(--reveal-ease),
-      mask-position 800ms var(--reveal-ease), transform 720ms var(--ease);
+    transition: opacity 420ms var(--reveal-ease), filter 380ms var(--reveal-ease),
+      mask-position 420ms var(--reveal-ease), transform 460ms var(--ease);
   }
   .reveal.is-leaving:not(:focus-within) {
-    opacity: .48;
-    transition: opacity 340ms ease, filter 320ms ease, mask-position 320ms ease;
+    opacity: .68;
+    transition: opacity 240ms ease, filter 220ms ease, mask-position 220ms ease;
   }
 
-  /* Pick up the hand-drawn stroke from the opening title as each chapter arrives. */
   .section .is-visible h2 .sage-text {
-    background: linear-gradient(currentColor, currentColor) left 97% / 0 .038em no-repeat;
-    animation: isle-line 540ms 280ms var(--ease) forwards;
+    background: linear-gradient(var(--accent), var(--accent)) left 97% / 0 .045em no-repeat;
+    animation: isle-line 460ms 200ms var(--ease) forwards;
   }
-  .about-grid .is-visible > .asset { animation: isle-stamp 500ms 140ms var(--ease) backwards; }
-  .copy-status:not(:empty), .email-link .lucide-check { animation: isle-stamp 320ms var(--ease); }
-  .email-link:focus-within > .asset { animation: isle-sprout 520ms var(--ease); }
-  @supports (animation-timeline: view()) {
-    :is(.work-illustration, .notes-illustration, .about-illustration, .contact-illustration) > img {
-      animation: isle-drift auto linear both;
-      animation-timeline: view();
-    }
-  }
+  .copy-status:not(:empty), .email-copy-btn .lucide-check { animation: isle-stamp 300ms var(--ease); }
+  .email-card:focus-within .email-icon-tile { animation: isle-sprout 460ms var(--ease); }
 
-  /* Respond to focus as well as hover. The controls keep their original hit areas. */
-  .site :is(.cta, .icon-button, .project-link, .note-filters button) { transition: scale 180ms var(--ease), transform var(--fast) var(--ease), background var(--fast), color var(--fast); }
-  .site :is(.cta, .icon-button, .note-filters button):active { scale: .95; }
+  .site :is(.cta, .icon-button, .project-link, .note-filters button, .email-copy-btn, .studio-pill-btn) {
+    transition: scale 160ms var(--ease), transform var(--fast) var(--ease), background var(--fast), color var(--fast), border-color var(--fast);
+  }
+  .site :is(.cta, .icon-button, .note-filters button, .email-copy-btn, .studio-pill-btn):active { scale: .96; }
   .project-link:active { scale: .988; }
   .project-copy h3 span {
-    background: linear-gradient(var(--sage), var(--sage)) no-repeat left bottom / 0 2px;
-    transition: background-size 360ms var(--ease);
+    background: linear-gradient(var(--accent), var(--accent)) no-repeat left bottom / 0 2px;
+    transition: background-size 320ms var(--ease);
   }
   .project-link:focus-visible .project-copy h3 span { background-size: 100% 2px; }
-  .note-featured button:focus-visible .note-sprout { animation: isle-sprout 620ms var(--ease); }
-  .note-sprout { transform-origin: 50% 88%; }
   .site .text-link[aria-expanded] svg { transition: rotate var(--normal) var(--ease), transform var(--normal) var(--ease); }
   .site .text-link[aria-expanded="true"] svg { rotate: 90deg; }
   .note-filters button { position: relative; isolation: isolate; }
   .note-filters button[aria-pressed="true"] { background: transparent; border-color: transparent; }
   .note-filters button[aria-pressed="true"]::before {
     content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--ink);
-    animation: isle-filter 290ms var(--ease); pointer-events: none;
+    animation: isle-filter 260ms var(--ease); pointer-events: none;
   }
+  .dark .note-filters button[aria-pressed="true"]::before { background: var(--cta-primary-bg); }
   @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
     :is(#more-projects, #notes-archive) {
       interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 12px;
-      transition: height 390ms var(--ease), opacity 190ms ease, display 390ms allow-discrete;
+      transition: height 360ms var(--ease), opacity 180ms ease, display 360ms allow-discrete;
     }
     :is(#more-projects, #notes-archive)[hidden] { height: 0; opacity: 0; }
     @starting-style {
@@ -133,127 +186,193 @@
   }
 
   .note-archive-list > *, .project-archive:not([hidden]) > *, .about-details[open] .about-details-grid {
-    animation: isle-rise 350ms var(--ease) backwards;
+    animation: isle-rise 300ms var(--ease) backwards;
   }
-  :is(.note-archive-list, .project-archive) > :nth-child(2) { animation-delay: 45ms; }
-  :is(.note-archive-list, .project-archive) > :nth-child(3) { animation-delay: 90ms; }
-  :is(.note-archive-list, .project-archive) > :nth-child(n+4) { animation-delay: 135ms; }
+  :is(.note-archive-list, .project-archive) > :nth-child(2) { animation-delay: 40ms; }
+  :is(.note-archive-list, .project-archive) > :nth-child(3) { animation-delay: 80ms; }
+  :is(.note-archive-list, .project-archive) > :nth-child(n+4) { animation-delay: 120ms; }
   .site :is(.reveal, .project-archive > *, .note-archive-list > *, .cta-row):focus-within { animation: none; transition: none; }
-  .detail-dialog[open] { animation: isle-detail 360ms var(--ease); }
-  .detail-dialog[open]::backdrop { animation: isle-veil 220ms ease-out; }
-  .detail-dialog[data-closing] { animation: isle-dismiss 170ms ease-in forwards; }
-  .detail-dialog[data-closing]::backdrop { animation: isle-veil 170ms ease-in reverse forwards; }
+  .detail-dialog[open] { animation: isle-detail 300ms var(--ease); }
+  .detail-dialog[open]::backdrop { animation: isle-veil 200ms ease-out; }
+  .detail-dialog[data-closing] { animation: isle-dismiss 160ms ease-in forwards; }
+  .detail-dialog[data-closing]::backdrop { animation: isle-veil 160ms ease-in reverse forwards; }
   .detail-dialog .detail-header button svg { transition: rotate var(--normal) var(--ease); }
   .detail-dialog .detail-header button:is(:hover, :focus-visible) svg { rotate: 90deg; }
 
-  @media (min-width: 801px) {
-    .site-header nav a[aria-current]::after { animation: isle-nav-dot 360ms var(--ease); }
+  @media (min-width: 861px) {
+    .site-header nav a[aria-current]::after { animation: isle-nav-dot 320ms var(--ease); }
   }
-
-  @media (max-width: 800px) {
-    .site-header nav.nav-open { animation: isle-menu 270ms var(--ease); }
-    .site-header nav.nav-open a { animation: isle-rise 300ms 55ms var(--ease) backwards; }
+  @media (max-width: 860px) {
+    .site-header nav.nav-open { animation: isle-menu 240ms var(--ease); }
+    .site-header nav.nav-open a { animation: isle-rise 260ms 45ms var(--ease) backwards; }
   }
 
   @media (hover: hover) and (pointer: fine) {
     .site .cta { position: relative; isolation: isolate; overflow: hidden; }
     .site .cta::before {
       content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
-      background: color-mix(in srgb, var(--sage) 32%, transparent);
-      clip-path: circle(0% at 0% 100%); transition: clip-path 430ms var(--ease);
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+      clip-path: circle(0% at 0% 100%); transition: clip-path 380ms var(--ease);
     }
-    .site .cta:hover::before { clip-path: circle(115% at 0% 100%); }
-    .site .cta:hover svg { animation: isle-arrow 440ms var(--ease); }
-    .email-link:hover > .asset { animation: isle-sprout 540ms var(--ease); }
-    .about-grid .is-visible > .asset { transition: rotate 360ms var(--ease), translate 360ms var(--ease); }
-    .about-grid .is-visible:hover > .asset { rotate: 7deg; translate: 0 -5px; }
+    .site .cta:hover::before { clip-path: circle(120% at 0% 100%); }
+    .site .cta:hover svg { animation: isle-arrow 420ms var(--ease); }
+    .email-card:hover .email-icon-tile { animation: isle-sprout 460ms var(--ease); }
     .hero-cat::after { transition: opacity var(--fast), translate var(--fast); translate: 0 6px; }
     .hero-cat:hover::after { opacity: 1; translate: 0 -2px; }
     .project-tilt {
       position: relative; border-radius: var(--work-cover-radius);
       pointer-events: none;
-      transition: transform 520ms var(--ease), box-shadow 350ms var(--ease);
+      transition: transform 480ms var(--ease), box-shadow 320ms var(--ease);
     }
     .project-stage:hover .project-tilt {
       transform: perspective(1050px) rotateX(calc((.5 - var(--cover-y, .5)) * 7deg)) rotateY(calc((var(--cover-x, .5) - .5) * 8deg));
-      transition-duration: 150ms, 350ms;
-      box-shadow: 0 16px 28px -15px rgb(19 35 32 / .32);
+      transition-duration: 150ms, 320ms;
+      box-shadow: 0 18px 32px -16px rgb(20 20 36 / .28);
     }
+    .dark .project-stage:hover .project-tilt { box-shadow: 0 18px 34px -14px rgb(0 0 0 / .56); }
     .project-tilt::after {
       content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-      background: radial-gradient(ellipse 55% 72% at calc(var(--cover-x, .5) * 100%) calc(var(--cover-y, .5) * 100%), #fff4, transparent);
-      opacity: 0; transition: opacity 240ms;
+      background: radial-gradient(ellipse 55% 72% at calc(var(--cover-x, .5) * 100%) calc(var(--cover-y, .5) * 100%), rgb(255 255 255 / .28), transparent);
+      opacity: 0; transition: opacity 220ms;
     }
     .project-stage:hover .project-tilt::after { opacity: 1; }
     .project-link:hover .project-copy h3 span { background-size: 100% 2px; }
-    .note-featured button:hover .note-sprout { animation: isle-sprout 620ms var(--ease); }
-    .note-featured button:hover .text-link svg, .note-row button:hover h3 svg { transform: translate(3px, -3px); }
-    .site-header nav a:not(.nav-admin-link)::before {
-      content: ""; position: absolute; height: 2px; inset: auto 0 12px; background: var(--sage);
-      transform: scaleX(0); transition: transform 240ms var(--ease); transform-origin: left;
-    }
-    .site-header nav a:not([aria-current]):hover::before { transform: scaleX(1); }
-    .site-footer .text-link:hover svg { transform: translateY(-4px); }
+    .site-footer .footer-top-link:hover svg { transform: translateY(-3px); }
   }
 
-  /* Scoped to the page and the inner reading pane, with no JS scroll handlers. */
+  /* Scoped to the header bar and the inner reading pane, with no JS scroll handlers. */
   @supports (animation-timeline: scroll()) and (timeline-scope: --reading) {
-    .site-header::after, .detail-header::after {
-      content: ""; position: absolute; inset: auto 0 -1px; height: 2px; pointer-events: none;
-      background: var(--sage); transform-origin: left; transform: scaleX(0);
+    .site-header .header-inner::after, .detail-header::after {
+      content: ""; position: absolute; inset: auto 24px -1px; height: 2px; pointer-events: none; border-radius: 999px;
+      background: var(--accent); transform-origin: left; transform: scaleX(0);
       animation: isle-progress auto linear both;
       animation-timeline: scroll(root block);
     }
+    .site-header .header-inner { position: relative; }
     .detail-shell { timeline-scope: --reading; }
     .detail-body { scroll-timeline: --reading block; }
     .detail-header { position: relative; }
-    .detail-header::after { animation-timeline: --reading; }
+    .detail-header::after { inset: auto 0 -1px; border-radius: 0; animation-timeline: --reading; }
   }
 }
 
-@keyframes isle-rise { from { opacity: 0; transform: translateY(15px); } }
-@keyframes isle-illustration { from { opacity: 0; transform: translateY(18px) scale(.965); } }
+@keyframes studio-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--accent-soft); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 14%, transparent); } }
+@keyframes studio-beacon { 0%, 100% { opacity: .45; scale: 1; } 50% { opacity: .82; scale: 1.18; } }
+@keyframes isle-plane-arc {
+  0% { opacity: 0; stroke-dashoffset: 60; }
+  20%, 72% { opacity: .85; }
+  100% { opacity: 0; stroke-dashoffset: -40; }
+}
+@keyframes isle-plane-glide {
+  0%, 100% { opacity: 1; transform: none; }
+  9% { transform: translate(-2%, 1.2%) rotate(8deg); }
+  30% { opacity: 1; transform: translate(10%, -9%) rotate(-12deg); }
+  43% { opacity: 0; transform: translate(20%, -14%) rotate(4deg); }
+  44% { opacity: 0; transform: translate(-20%, 11%) rotate(-20deg); }
+  57% { opacity: 1; }
+  84% { transform: translate(-7%, 2%) rotate(7deg); }
+}
+@keyframes isle-sketch-draw {
+  0% { opacity: 0; stroke-dashoffset: 1; }
+  18%, 74% { opacity: .95; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes isle-card-pop {
+  0% { opacity: 0; transform: scale(.72) translateY(8px); }
+  22%, 72% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(.94) translateY(-6px); }
+}
+@keyframes isle-jot-write {
+  0% { opacity: 0; stroke-dashoffset: 1; }
+  20%, 75% { opacity: .92; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes isle-sleep-z {
+  0% { opacity: 0; transform: translate(-6px, 12px) scale(.84); }
+  26%, 64% { opacity: .92; transform: translate(4px, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(12px, -32px) scale(1.06); }
+}
+@keyframes isle-steam {
+  0% { opacity: 0; stroke-dashoffset: 1; transform: translateY(10px); }
+  28%, 68% { opacity: .78; stroke-dashoffset: 0; transform: translateY(-4px); }
+  100% { opacity: 0; stroke-dashoffset: 0; transform: translateY(-18px); }
+}
+@keyframes isle-wheel-spin {
+  0% { opacity: 0; transform: rotate(0deg) scale(.92); }
+  18%, 76% { opacity: .88; }
+  100% { opacity: 0; transform: rotate(360deg) scale(1); }
+}
+@keyframes isle-breeze {
+  0% { opacity: 0; stroke-dashoffset: 1; transform: translateX(26px); }
+  25%, 70% { opacity: .82; stroke-dashoffset: 0; transform: translateX(-8px); }
+  100% { opacity: 0; stroke-dashoffset: 0; transform: translateX(-44px); }
+}
+@keyframes isle-shutter {
+  0% { opacity: 0; transform: scale(.32) rotate(-25deg); }
+  24% { opacity: 1; transform: scale(1.08) rotate(0deg); }
+  58% { opacity: .7; transform: scale(.9) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.22) rotate(22deg); }
+}
+@keyframes isle-mail-trail {
+  0% { opacity: 0; stroke-dashoffset: 48; }
+  22%, 70% { opacity: .82; }
+  100% { opacity: 0; stroke-dashoffset: -36; }
+}
+@keyframes isle-mail-swoop {
+  0%, 100% { opacity: 1; transform: none; }
+  12% { transform: translate(-1.5%, 3%) rotate(12deg); }
+  37% { opacity: 1; transform: translate(14%, -11%) rotate(-12deg); }
+  55% { opacity: 0; transform: translate(26%, -23%) rotate(3deg); }
+  56% { opacity: 0; transform: translate(-4%, 10%) rotate(-15deg); }
+  82% { opacity: 1; transform: translate(.5%, -1.6%) rotate(5deg); }
+}
+@keyframes isle-wave-arc {
+  0% { opacity: 0; transform: scale(.72) translateX(6px); }
+  28%, 62% { opacity: .9; transform: scale(1) translateX(-4px); }
+  100% { opacity: 0; transform: scale(1.16) translateX(-14px); }
+}
+@keyframes isle-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes isle-illustration { from { opacity: 0; transform: translateY(14px) scale(.975); } }
 @keyframes isle-ray { from { opacity: 0; stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes isle-underline { from { scale: 0 1; } }
 @keyframes isle-orbit {
   from { opacity: 0; stroke-dashoffset: 0; }
-  15%, 88% { opacity: 1; }
+  15%, 88% { opacity: .65; }
   to { opacity: 0; stroke-dashoffset: -100; }
 }
-@keyframes isle-ring { from { opacity: .75; } to { opacity: 0; transform: scale(1.55); } }
+@keyframes isle-ring { from { opacity: .7; } to { opacity: 0; transform: scale(1.45); } }
 @keyframes isle-nap {
-  from { opacity: 0; transform: translate(-8px, 12px); }
-  25%, 60% { opacity: .95; }
-  to { opacity: 0; transform: translate(8px, -24px); }
+  from { opacity: 0; transform: translate(-6px, 10px); }
+  25%, 60% { opacity: .9; }
+  to { opacity: 0; transform: translate(6px, -20px); }
 }
 @keyframes isle-sprout {
-  25% { transform: rotate(-9deg); }
-  55% { transform: rotate(6deg); }
+  25% { transform: rotate(-8deg); }
+  55% { transform: rotate(5deg); }
   78% { transform: rotate(-2deg); }
 }
 @keyframes isle-twinkle {
   from { opacity: 0; transform: scale(.1) rotate(-45deg); }
-  32%, 55% { opacity: .9; transform: scale(1) rotate(0); }
+  32%, 55% { opacity: .95; transform: scale(1) rotate(0); }
   to { opacity: 0; transform: scale(.15) rotate(45deg); }
 }
 @keyframes isle-heart {
-  from { opacity: 0; transform: translateY(44px) scale(.25) rotate(-8deg); }
+  from { opacity: 0; transform: translateY(42px) scale(.25) rotate(-8deg); }
   20% { opacity: 1; transform: scale(1.08) rotate(6deg); }
   58% { opacity: 1; }
-  to { opacity: 0; transform: translate(14px, -64px) scale(.8) rotate(-10deg); }
+  to { opacity: 0; transform: translate(12px, -58px) scale(.8) rotate(-10deg); }
 }
-@keyframes isle-detail { from { opacity: 0; transform: translateY(12px) scale(.92); } }
-@keyframes isle-dismiss { to { opacity: 0; transform: translateY(8px) scale(.95); } }
+@keyframes isle-detail { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+@keyframes isle-dismiss { to { opacity: 0; transform: translateY(8px) scale(.96); } }
 @keyframes isle-veil { from { opacity: 0; } }
-@keyframes isle-menu { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes isle-menu { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes isle-nav-dot { from { transform: translateX(var(--dot-offset, 0px)); } }
 @keyframes isle-progress { to { transform: scaleX(1); } }
 @keyframes isle-filter { from { transform: var(--filter-from, scale(.94)); } }
-@keyframes isle-line { to { background-size: 100% .038em; } }
-@keyframes isle-drift { from { translate: 0 15px; } to { translate: 0 -15px; } }
+@keyframes isle-line { to { background-size: 100% .045em; } }
 @keyframes isle-stamp {
-  from { opacity: 0; transform: rotate(-8deg) scale(.82); }
-  65% { transform: rotate(3deg) scale(1.045); }
+  from { opacity: 0; transform: rotate(-6deg) scale(.86); }
+  65% { transform: rotate(2deg) scale(1.04); }
   to { opacity: 1; transform: none; }
 }
 @keyframes isle-arrow {

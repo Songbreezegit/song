@@ -1,75 +1,115 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 :root {
- /* One palette for the public site; legacy names remain aliases. */
- --bg-page-base:#fafaf7; --bg-home:var(--bg-page-base);
- --bg-work:#f7f9f5; --bg-notes:#f9faf7; --bg-about:#f5f8f8; --bg-contact:#f9f9f5; --bg-footer:#f7f7f3;
- --surface-white:#ffffff; --surface-sage:#e9eee5; --surface-blue:#e8eef5; --surface-yellow:#f6f2df; --surface-pink:#f3e9e7;
- --ink:#151714; --muted:#5e6962; --line:#e1e5df;
- --sage-primary:#78957c; --sage-soft:#e7eee2; --sage-faint:#f4f7f1; --blue-soft:#e8eef5; --blue-faint:#f5f8f8;
+ /* Unified SONG ISLE Studio Bento design language (cool silver/porcelain + coral-orange & rose-pink; zero green/purple). */
+ --bg-page-base:#eaeaee; --bg-home:var(--bg-page-base);
+ --bg-work:#eaeaee; --bg-notes:#eaeaee; --bg-about:#eaeaee; --bg-contact:#eaeaee; --bg-footer:#eaeaee;
+ --surface-white:#fafafc; --surface-float:#ffffff; --surface-subtle:#efeff3; --surface-hover:#e4e4eb;
+ --surface-accent:#fdeee8; --surface-rose:#fcebf1; --surface-muted:#efeff3;
+ --surface-sage:var(--surface-accent); --surface-blue:var(--surface-subtle); --surface-yellow:var(--surface-subtle); --surface-pink:var(--surface-rose);
+ --ink:#1c1c22; --muted:#535362; --ink-tertiary:#646472; --line:#dcdce4; --line-strong:#cacad5;
+ --card-border:rgb(255 255 255 / .84);
+ /* Calm ambient wash + refined hairline rules echoing the studio admin palette */
+ --open-wash:rgb(255 255 255 / .38); --open-wash-hover:rgb(255 255 255 / .56);
+ --card-shadow:0 18px 44px -26px rgb(24 24 38 / .18), 0 4px 12px -6px rgb(24 24 38 / .06), inset 0 1px 0 rgb(255 255 255 / .9);
+ --glass-bg:linear-gradient(168deg, rgb(255 255 255 / .88) 0%, rgb(250 250 252 / .82) 100%);
+ --accent:#d94e1f; --accent-strong:#b83d14; --accent-soft:#fdeee8; --accent-faint:#f7f1ee;
+ --accent-rose:#cf3369; --accent-rose-soft:#fcebf1;
+ --orb-coral:#ea5a28; --orb-coral-shadow:#b63f18;
+ --orb-rose:#e04076; --orb-rose-shadow:#a32752;
+ --sketch-plate:transparent; --sketch-border:transparent;
+ --aurora-coral:rgb(234 90 40 / .16); --aurora-rose:rgb(224 64 118 / .14);
+ --sky-primary:var(--accent); --sky-soft:var(--accent-soft); --sky-faint:var(--accent-faint);
+ --sun-yellow:var(--accent); --sun-soft:var(--surface-subtle); --amber:var(--accent); --amber-soft:var(--accent-soft);
+ --sage-primary:var(--accent); --sage-soft:var(--accent-soft); --sage-faint:var(--accent-faint);
+ --blue-soft:var(--surface-subtle); --blue-faint:var(--surface-subtle);
  --paper:var(--bg-page-base); --work:var(--bg-work); --about:var(--bg-about); --card:var(--surface-white);
- --sage:var(--sage-primary); --soft-green:var(--sage-soft); --soft-blue:var(--blue-soft);
- --font-sans:"Plus Jakarta Sans","Segoe UI","Microsoft YaHei",sans-serif;
- --ease:cubic-bezier(.22,1,.36,1); --fast:220ms; --normal:320ms; --slow:600ms;
+ --sage:var(--accent); --soft-green:var(--accent-soft); --soft-blue:var(--surface-subtle);
+ --scrollbar-thumb:#c4c4d0; --scrollbar-track:transparent;
+ --radius-card:30px; --radius-hero:34px; --radius-inner:20px; --radius-sm:14px;
+ --font-sans:"Plus Jakarta Sans","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+ --ease:cubic-bezier(.22,1,.36,1); --fast:190ms; --normal:280ms; --slow:460ms;
  font-family:var(--font-sans); color:var(--ink); background:var(--paper); font-synthesis:none;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:90px}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+:root:has(.site,.not-found-page){scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track)}
+:root:has(.site,.not-found-page)::-webkit-scrollbar{width:8px;height:8px}
+:root:has(.site,.not-found-page)::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+:root:has(.site,.not-found-page)::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:999px;border:2px solid transparent;background-clip:content-box}
+:is(.site,.not-found-page,.detail-dialog) *{scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track)}
+:is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar{width:8px;height:8px}
+:is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar-track{background:var(--scrollbar-track)}
+:is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:999px;border:2px solid transparent;background-clip:content-box}
+:is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 55%,var(--scrollbar-thumb));background-clip:content-box}
 body{margin:0;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
 button,a{-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;color:inherit}
 a{color:inherit;text-decoration:none}
 button:disabled{cursor:default}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--sage);outline-offset:6px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 img{display:block;max-width:100%}
 h1,h2,h3,h4,p{margin:0}
-h1,h2,h3{font-weight:800;letter-spacing:-.05em}
-p{line-height:1.8}
-::selection{background:#ccdcca;color:#151714}
+h1,h2,h3{font-weight:780;letter-spacing:-.04em}
+p{line-height:1.75}
+:is(.site,.not-found-page) ::selection{background:#ffd7c8;color:#1c1c22}
 [hidden]{display:none!important}
 .dark {
- --bg-page-base:#161916;
- --bg-work:#1a1e1a; --bg-notes:#181b18; --bg-about:#1b1f1e; --bg-contact:#191c19; --bg-footer:#141714;
- --surface-white:#212521; --surface-sage:#273027; --surface-blue:#252c2f; --surface-yellow:#2d2a22; --surface-pink:#2e2625;
- --ink:#f1f3ee; --muted:#a7aea6; --ink-tertiary:#889088; --line:#343a34; --line-strong:#3a4039;
- --sage-primary:#9fb59e; --sage-soft:var(--surface-sage); --sage-faint:#1e241e; --blue-soft:#252d30; --blue-faint:#1e2325;
- --cta-primary-bg:#eceee8; --cta-primary-ink:#171a17; --illustration-backdrop:#2b2f2b;
+ --bg-page-base:#18181d;
+ --bg-work:#1a1a20; --bg-notes:#19191f; --bg-about:#1b1b21; --bg-contact:#18181e; --bg-footer:#151519;
+ --surface-white:#24242c; --surface-float:#32323c; --surface-subtle:#2e2e38; --surface-hover:#383844;
+ --surface-accent:#362622; --surface-rose:#37232d; --surface-muted:#2e2e38;
+ --surface-sage:var(--surface-accent); --surface-blue:var(--surface-subtle); --surface-yellow:var(--surface-subtle); --surface-pink:var(--surface-rose);
+ --ink:#f6f6fa; --muted:#c5c5d2; --ink-tertiary:#b3b3c3; --line:#3b3b46; --line-strong:#4d4d5b;
+ --card-border:rgb(255 255 255 / .1);
+ --open-wash:rgb(255 255 255 / .035); --open-wash-hover:rgb(255 255 255 / .065);
+ --card-shadow:0 26px 56px -28px rgb(0 0 0 / .68), 0 8px 20px -10px rgb(0 0 0 / .42), inset 0 1px 0 rgb(255 255 255 / .12);
+ --glass-bg:linear-gradient(168deg, rgb(40 40 50 / .88) 0%, rgb(30 30 38 / .82) 100%);
+ --accent:#ff9266; --accent-strong:#ffb090; --accent-soft:#362622; --accent-faint:#2c2220;
+ --accent-rose:#ff7aa6; --accent-rose-soft:#37232d;
+ --orb-coral:#ff9266; --orb-coral-shadow:#a6441e;
+ --orb-rose:#ff7aa6; --orb-rose-shadow:#9b2754;
+ --sketch-plate:transparent; --sketch-border:transparent;
+ --aurora-coral:rgb(255 146 102 / .12); --aurora-rose:rgb(255 122 166 / .11);
+ --sky-primary:var(--accent); --sky-soft:var(--accent-soft); --sky-faint:var(--accent-faint);
+ --sun-yellow:var(--accent); --sun-soft:var(--surface-subtle); --amber:var(--accent); --amber-soft:var(--accent-soft);
+ --sage-primary:var(--accent); --sage-soft:var(--accent-soft); --sage-faint:var(--accent-faint);
+ --blue-soft:var(--surface-subtle); --blue-faint:var(--surface-subtle);
+ --cta-primary-bg:#efeff4; --cta-primary-ink:#17171d;
+ --scrollbar-thumb:#4f4f5d; --scrollbar-track:transparent;
  color-scheme:dark;
 }
-/* Use the original wordmark's alpha shape, preserving its small sage dot. */
-.dark .brand{position:relative}
-.dark .brand img,.dark .loader-mark>img:first-child{opacity:0}
-.dark .brand::before,.dark .loader-mark::before{
+/* Global fixed studio ambient layer: soft corner aurora + interactive dot-wave canvas. */
+.site{position:relative;isolation:isolate;min-height:100svh;overflow-x:clip}
+.studio-ambient-stage{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--bg-page-base)}
+.studio-aurora{position:absolute;border-radius:50%;pointer-events:none}
+.studio-aurora.is-coral{top:-18vh;left:-10vw;width:min(64vw,840px);height:min(64vw,840px);background:radial-gradient(closest-side,var(--aurora-coral),transparent 100%)}
+.studio-aurora.is-rose{bottom:-20vh;right:-10vw;width:min(68vw,900px);height:min(68vw,900px);background:radial-gradient(closest-side,var(--aurora-rose),transparent 100%)}
+.studio-dot-wave{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+/* Use original wordmark alpha shape in both public themes with a coral dot echoing the studio dial. */
+:is(.site,.not-found-page) .brand,.site .loader-mark{position:relative;display:inline-block}
+:is(.site,.not-found-page) .brand img,.site .loader-mark>img:first-child{opacity:0}
+:is(.site,.not-found-page) .brand::before,.site .loader-mark::before{
  content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:700 / 158;pointer-events:none;
- background:linear-gradient(90deg,var(--ink) 55%,var(--sage-primary) 55%,var(--sage-primary) 61%,var(--ink) 61%);
+ background:linear-gradient(90deg,var(--ink) 55%,var(--accent) 55%,var(--accent) 61%,var(--ink) 61%);
  mask:url('/assets/home/home-logo-wordmark.webp') center / contain no-repeat;
+ -webkit-mask:url('/assets/home/home-logo-wordmark.webp') center / contain no-repeat;
 }
-/* A faint, borderless local surface separates black ink from charcoal. */
-.dark .hero-person,.dark .work-illustration>img,.dark .notes-illustration>img,.dark .about-illustration>img,.dark .contact-illustration>img{
- background:radial-gradient(ellipse at 48% 48%,var(--illustration-backdrop),transparent 68%);
-}
-/* These dark handwritten lettering assets need local contrast, never inversion. */
-.dark .section-divider,.dark .notes-slogan,.dark .work-slogan{filter:brightness(1.8)}
 .dark .cta{background:var(--cta-primary-bg);color:var(--cta-primary-ink)}
 .dark .cta-secondary{background:var(--surface-white);border-color:var(--line-strong);color:var(--ink)}
-.dark .cta-secondary:hover{background:color-mix(in srgb,var(--surface-white) 88%,var(--line))}
-.dark .site-header nav a[aria-current]::after{background:var(--sage-primary)}
+.dark .cta-secondary:hover{background:var(--surface-hover)}
 .dark .small-label{color:var(--ink-tertiary)}
-.dark .note-featured{background:var(--surface-white)}
-.dark .note-featured,.dark .about-bio,.dark .about-life{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 65%,transparent)}
 .dark .data-state{color:var(--muted)}
-.dark .code-block{background:var(--bg-notes);color:var(--ink)}
-.dark .code-block>div{background:var(--surface-white)}
+.dark .code-block{background:#16161b;color:#f4f4f8;border:1px solid var(--line)}
+.dark .code-block>div{background:#23232b;border-bottom:1px solid var(--line)}
 /* Keep the old theme opaque below the circular reveal in both directions. */
 ::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none}
-/* Empty fixed marker measures the mobile snapshot offset without painting pixels. */
 .theme-transition-origin{position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;view-transition-name:theme-origin}
 ::view-transition-group(theme-origin),::view-transition-old(theme-origin),::view-transition-new(theme-origin){animation:none}
 ::view-transition-image-pair(root){isolation:isolate}
 ::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;opacity:1}
 ::view-transition-old(root){z-index:1}
 ::view-transition-new(root){z-index:2}
-/* Only suppress existing theme-color transitions while the snapshots are captured. */
 :root.theme-transitioning .cta{transition-property:transform}
 :root.theme-transitioning .site-header,:root.theme-transitioning .note-row button,:root.theme-transitioning .lang-btn{transition-property:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal{opacity:1!important;transform:none!important}}

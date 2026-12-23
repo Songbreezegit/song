@@ -37,8 +37,8 @@ function setLinkTag(rel: string, href: string, hreflang?: string) {
 
 const SECTION_TITLES: Record<SupportedLanguage, Record<string, string>> = {
   zh: {
-    home: '松屿 · SONG ISLE — Notes, tools, experiments and things I build.',
-    work: '作品集 · 松屿 · SONG ISLE',
+    home: '松屿 · SONG ISLE — 笔记、工具与日常记录',
+    work: '作品 · 松屿 · SONG ISLE',
     notes: '笔记 · 松屿 · SONG ISLE',
     about: '关于 · 松屿 · SONG ISLE',
     contact: '联系 · 松屿 · SONG ISLE',

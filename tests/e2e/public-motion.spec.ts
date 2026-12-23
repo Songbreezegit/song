@@ -107,16 +107,24 @@ test('hero draws once, CTA stays in the same document and project details return
   await expect.poll(() => animations).toEqual(expect.arrayContaining(['isle-ray', 'isle-underline', 'isle-orbit', 'isle-nap']));
   const origin = await page.evaluate(() => performance.timeOrigin);
   await page.locator('.hero-copy .cta').first().click();
-  await expect(page).toHaveURL(local + 'work');
-  await expect.poll(() => page.locator('#work').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  await expect(page).toHaveURL(local + 'notes');
+  await expect.poll(() => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(86);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
-  await expect(page.locator('#main-nav [href="/zh/work"]')).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('#main-nav [href="/zh/notes"]')).toHaveAttribute('aria-current', 'location');
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.goForward();
-  await expect.poll(() => page.locator('#work').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  await expect.poll(() => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(86);
+  await page.locator('#main-nav [href="/zh/work"]').click();
+  await expect(page).toHaveURL(local + 'work');
+  await expect.poll(() => page.locator('#work').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(86);
   const project = page.locator('.project-grid .project-link').first();
-  await project.focus();
+  // Enter by keyboard to exercise :focus-visible after the pointer navigation.
+  await page.locator('.hero-cat').press('Tab');
+  const tablet = page.locator('.scene-hotspot-work');
+  await expect(tablet).toBeFocused();
+  await tablet.press('Tab');
+  await expect(project).toBeFocused();
   await expect(project.locator('h3 span')).toHaveCSS('background-size', '100% 2px');
   await project.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -128,16 +136,45 @@ test('hero draws once, CTA stays in the same document and project details return
   expect(animations.filter(name => name === 'isle-underline')).toHaveLength(1);
 });
 
+test('mobile locale changes keep the notes section aligned and add one history entry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(local + 'notes?source=preview');
+  await expect(page.locator('.site-loader')).toHaveCount(0);
+  const notesTop = () => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top));
+  await expect.poll(notesTop).toBe(86);
+  await page.getByRole('button', { name: '切换为 English', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/notes\?source=preview$/);
+  await expect.poll(notesTop).toBe(86);
+  await expect(page.locator('#main-nav [aria-current]')).toHaveText('Notes');
+  await page.goBack();
+  await expect(page).toHaveURL(local + 'notes?source=preview');
+  await expect.poll(notesTop).toBe(86);
+  await expect(page.locator('#main-nav [aria-current]')).toHaveText('笔记');
+});
+
 test('mobile menu, archive filtering and reading progress work together', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const animations = await animationLog(page);
   await page.goto(local);
   await expect(page.locator('.site-loader')).toHaveCount(0);
+  const initialWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  const headerActionsStyle = await page.locator('.header-actions').evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return { display: getComputedStyle(el).display, left: r.left, right: r.right };
+  });
+  expect(headerActionsStyle.display).toBe('flex');
+  expect(headerActionsStyle.left).toBeGreaterThanOrEqual(0);
+  expect(headerActionsStyle.right).toBeLessThanOrEqual(390);
+  await expect(page.locator('#main-nav')).toBeHidden();
   await page.locator('.menu-toggle').click();
   await expect.poll(() => animations).toContain('isle-menu');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#main-nav')).toBeHidden();
+  await page.locator('.menu-toggle').click();
   await page.locator('#main-nav a[href="/zh/notes"]').click();
   await expect(page.locator('#main-nav')).toBeHidden();
-  await expect.poll(() => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(78);
+  await expect.poll(() => page.locator('#notes').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(86);
   await page.locator('.notes-bottom button').click();
   const filter = page.locator('.note-filters button').filter({ hasText: '设计' });
   const firstRow = page.locator('.note-archive-list .note-row').first();
@@ -148,9 +185,21 @@ test('mobile menu, archive filtering and reading progress work together', async 
   await expect(page.locator('.note-archive-list .note-meta').first()).toContainText('设计');
   await expect(firstRow).toHaveCSS('animation-name', 'isle-rise');
   await page.locator('.note-stack button').first().click();
+  const dialog = page.getByRole('dialog');
   const body = page.locator('.detail-body');
   await expect(body).toBeVisible();
+  await expect(dialog.locator('.detail-mobile-intro')).not.toHaveAttribute('aria-hidden', 'true');
+  await expect(dialog.locator('.detail-mobile-title')).toHaveAttribute('aria-hidden', 'true');
   expect(await body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  // Chromium can report clipped descendant content in scrollHeight. Try to move
+  // the outer dialog and verify the close button stays fully in view.
+  const close = dialog.getByRole('button', { name: '关闭详情' });
+  await expect(dialog).toHaveCSS('overflow-y', 'clip');
+  expect(await dialog.evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  })).toBe(0);
+  await expect(close).toBeInViewport({ ratio: 1 });
   if (await page.evaluate(() => CSS.supports('timeline-scope: --reading') && CSS.supports('animation-timeline: scroll()'))) {
     await body.evaluate(el => el.scrollTop = (el.scrollHeight - el.clientHeight) / 2);
     await expect.poll(() => page.locator('.detail-header').evaluate(el => {
@@ -158,8 +207,35 @@ test('mobile menu, archive filtering and reading progress work together', async 
       return Math.round(new DOMMatrixReadOnly(transform).a * 10);
     })).toBe(5);
   }
+  const wrapBtn = dialog.getByRole('button', { name: '自动换行' }).first();
+  await expect(wrapBtn).toBeVisible();
+  await wrapBtn.scrollIntoViewIfNeeded();
+  await wrapBtn.click();
+  await expect(dialog.getByRole('button', { name: '横向滚动' }).first()).toHaveAttribute('aria-pressed', 'true');
+  expect(await dialog.evaluate(el => el.scrollTop)).toBe(0);
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const nextBtn = dialog.locator('.detail-pager-btn.is-next');
+  await expect(nextBtn).toBeVisible();
+  const firstUrl = page.url();
+  const historyLength = await page.evaluate(() => history.length);
+  await nextBtn.scrollIntoViewIfNeeded();
+  await nextBtn.click();
+  await expect.poll(() => page.url()).not.toBe(firstUrl);
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  expect(await dialog.evaluate(el => el.scrollTop)).toBe(0);
+  expect(await body.evaluate(el => el.scrollTop)).toBe(0);
+  await expect(dialog.locator('#detail-title')).toBeFocused();
+  await expect(close).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await expect(dialog).toHaveCount(0);
+  // A reserved scrollbar gutter can make the content area narrower than the viewport.
+  expect(await page.evaluate(() => innerWidth)).toBe(390);
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBe(initialWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
 
 test('reduced motion skips entrance, interaction effects and smooth scrolling', async ({ page }) => {
@@ -173,7 +249,7 @@ test('reduced motion skips entrance, interaction effects and smooth scrolling', 
   await expect(page.locator('.hero-ink')).toBeHidden();
   await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
   await page.locator('.hero-copy .cta').first().click();
-  await expect(page.locator('#work')).toBeInViewport();
+  await expect(page.locator('#notes')).toBeInViewport();
   await page.locator('.project-stage').first().hover({ position: { x: 40, y: 30 } });
   await expect(page.locator('.project-tilt').first()).toHaveCSS('transform', 'none');
   await page.locator('.project-grid .project-link').first().click();
@@ -215,8 +291,10 @@ test.describe('touch gestures', () => {
   test('tap the cat or a project without triggering mouse tilt', async ({ page }) => {
     await page.goto(local);
     await expect(page.locator('.site-loader')).toHaveCount(0);
+    await expect(page.locator('.studio-clock-card, .studio-clock-dial-svg')).toHaveCount(0);
     await page.locator('.hero-cat').tap();
     await expect(page.locator('.cat-hearts path')).toHaveCount(3);
+    expect(await page.locator('.hero-art').evaluate(el => el.scrollTop)).toBe(0);
     const stage = page.locator('.project-stage').first();
     await stage.tap();
     await expect(page.getByRole('dialog')).toBeVisible();

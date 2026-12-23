@@ -17,11 +17,14 @@
     "ariaOpenMenu": "Open menu",
     "ariaCloseMenu": "Close menu",
     "ariaThemeLight": "Switch to light mode",
-    "ariaThemeDark": "Switch to dark mode"
+    "ariaThemeDark": "Switch to dark mode",
+    "ariaLangSwitcher": "Language switcher",
+    "ariaSwitchLang": "Switch to {lang}"
   },
   "actions": {
     "viewWork": "View Work",
-    "letsTalk": "Let's Talk",
+    "readNotes": "Read Notes",
+    "letsTalk": "Contact",
     "readMore": "Read more",
     "viewProject": "View project",
     "viewSource": "Source Code",

@@ -2,7 +2,9 @@ import { useState, useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { DataState, type DataStateProps } from '../DataState';
 import { type Project, resolveProject } from '../../data/portfolioData';
-import { Asset, FloatingBadge } from '../Asset';
+import { SketchIllustration } from '../SketchIllustration';
+import { SceneFxOverlay } from '../SceneFxOverlay';
+import { SectionDivider, StudioOrb, WorkOpenSourceBadge } from '../PublicVectors';
 import { ProjectCard } from '../ProjectCard';
 import { ScrollReveal } from '../ScrollReveal';
 import { useI18n } from '../../i18n/useI18n';
@@ -31,12 +33,21 @@ export function WorkSection({
   const selected = matched.length > 0 ? matched : dataList.slice(0, 4);
   const other = dataList.filter((p) => !selected.some((s) => s.id === p.id));
 
+  const dividerText = language === 'zh'
+    ? '更多在路上'
+    : language === 'ja'
+      ? 'さらに探索する…'
+      : 'More to explore…';
+
   return (
     <section id="work" className="section work-section">
       <div className="container">
-        <ScrollReveal className="work-heading">
-          <div>
-            <p className="eyebrow">{t('work.eyebrow')}</p>
+        <ScrollReveal className="studio-section-bar work-heading">
+          <div className="studio-section-copy">
+            <div className="studio-section-eyebrow">
+              <StudioOrb tone="coral" size={20} />
+              <p className="eyebrow">{t('work.eyebrow')}</p>
+            </div>
             <h2>
               {t('work.titleMain')}
               <br />
@@ -44,9 +55,18 @@ export function WorkSection({
             </h2>
             <p className="section-intro">{t('work.intro')}</p>
           </div>
-          <div className="work-illustration">
-            <Asset name="work-hero-illustration" alt={t('work.illustrationAlt')} />
-            <FloatingBadge name="work-badge-good-projects" />
+          <div className="work-illustration studio-sketch-open">
+            <SketchIllustration
+              name="work-studio"
+              alt={t('work.illustrationAlt')}
+              overlay={(geometry) => (
+                <SceneFxOverlay
+                  scene="work-studio"
+                  geometry={geometry}
+                  label={t('work.interactLabel')}
+                />
+              )}
+            />
           </div>
         </ScrollReveal>
 
@@ -60,7 +80,7 @@ export function WorkSection({
 
         <div className="project-grid">
           {selected.map((p, i) => (
-            <ScrollReveal key={p.id} className={`project-slot slot-${i}`} delayMs={(i % 2) * 75}>
+            <ScrollReveal key={p.id} className={`project-slot slot-${i}`} delayMs={(i % 2) * 55}>
               <ProjectCard
                 project={p}
                 onSelect={onSelectProject}
@@ -72,23 +92,18 @@ export function WorkSection({
 
         {other.length > 0 && (
           <div className="work-tail">
-            <Asset
-              name="work-slogan-small-projects"
-              className="work-slogan"
-              alt={t('work.sloganAlt')}
-            />
+            <WorkOpenSourceBadge />
             <div className="work-more">
               <button
-                className="text-link"
+                className="studio-pill-btn text-link"
                 aria-expanded={expanded}
                 aria-controls="more-projects"
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? t('work.collapse') : t('work.moreCount', { count: other.length })}
-                <ArrowRight size={18} />
+                <ArrowRight size={17} />
               </button>
             </div>
-            <Asset name="work-badge-open-source" className="work-source" />
           </div>
         )}
 
@@ -103,11 +118,7 @@ export function WorkSection({
           ))}
         </div>
 
-        <Asset
-          name="work-divider-more-to-explore"
-          className="section-divider"
-          alt="More to explore…"
-        />
+        <SectionDivider text={dividerText} />
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { SUPPORTED_LANGUAGES, LANGUAGE_METAS } from '../i18n/config';
 import type { SupportedLanguage } from '../i18n/types';
 import { useI18n } from '../i18n/useI18n';
-import { buildLocalizedPath } from '../i18n/utils';
+import { buildLocalizedPath, setStoredLanguage } from '../i18n/utils';
 
 interface LanguageSwitcherProps {
   variant?: 'desktop' | 'mobile';
@@ -14,7 +14,7 @@ export function LanguageSwitcher({
   className = '',
   onLanguageSelect,
 }: LanguageSwitcherProps) {
-  const { language, setLanguage } = useI18n();
+  const { language, t } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -23,7 +23,8 @@ export function LanguageSwitcher({
       onLanguageSelect?.();
       return;
     }
-    setLanguage(target);
+    // The URL controls the provider. Its setLanguage callback would push a second entry.
+    setStoredLanguage(target);
     const targetPath = buildLocalizedPath(location.pathname, target);
     navigate(
       {
@@ -40,7 +41,7 @@ export function LanguageSwitcher({
     <div
       className={`lang-switcher-desktop ${className}`.trim()}
       role="group"
-      aria-label="Language switcher"
+      aria-label={t('common.nav.ariaLangSwitcher')}
     >
       {SUPPORTED_LANGUAGES.map(lang => {
         const meta = LANGUAGE_METAS[lang];
@@ -52,7 +53,7 @@ export function LanguageSwitcher({
               className={`lang-btn ${isActive ? 'is-active' : ''}`}
               onClick={() => handleSwitch(lang)}
               aria-pressed={isActive}
-              aria-label={`Switch to ${meta.label}`}
+              aria-label={t('common.nav.ariaSwitchLang', { lang: meta.label })}
             >
               {meta.short}
             </button>

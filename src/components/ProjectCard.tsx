@@ -32,19 +32,27 @@ export function ProjectCard({
         onClick={() => onSelect(project)}
         aria-label={t('work.viewAria', { title: project.title })}
       >
-        <div className="project-stage" onPointerMove={trackCover} onPointerLeave={event => {
-          event.currentTarget.style.removeProperty('--cover-x');
-          event.currentTarget.style.removeProperty('--cover-y');
-        }}>
+        <div
+          className="project-stage"
+          onPointerMove={trackCover}
+          onPointerLeave={event => {
+            event.currentTarget.style.removeProperty('--cover-x');
+            event.currentTarget.style.removeProperty('--cover-y');
+          }}
+        >
           <div className="project-tilt">
             <ProjectCover src={project.coverImage} alt={project.title} />
           </div>
         </div>
         <div className="project-copy">
-          <span className="small-label">{project.categoryLabel}</span>
+          <div className="project-meta-row">
+            <span className="studio-meta-pill">{project.categoryLabel}</span>
+            <span className="studio-circle-arrow" aria-hidden="true">
+              <ArrowUpRight size={18} />
+            </span>
+          </div>
           <h3>
             <span>{project.title}</span>
-            <ArrowUpRight size={23} />
           </h3>
           <p>{project.description}</p>
         </div>

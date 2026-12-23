@@ -6,7 +6,9 @@ const ratios = [[1920, 1080], [1600, 1200], [1500, 1000], [1200, 1200], [1080, 1
 test('covers: existing Work layout and detail navigation remain functional at seven widths', async ({ page }) => {
  await page.goto(base);
  await page.locator('.site-loader').waitFor({ state: 'hidden' });
- await page.getByRole('button', { name: '还有 5 个项目，继续看看' }).click();
+ await page.getByRole('button', { name: '展开其余 5 个项目', exact: true }).click();
+ await expect(page.getByRole('button', { name: '收起项目', exact: true })).toHaveAttribute('aria-expanded', 'true');
+ await expect(page.locator('#more-projects .project-card')).toHaveCount(5);
  for (const width of [1440, 1280, 1024, 768, 430, 390, 375]) {
   await page.setViewportSize({ width, height: 1000 });
   await page.locator('.project-card').first().scrollIntoViewIfNeeded();
@@ -112,11 +114,15 @@ test('covers: card metadata, hover, reduced motion, and shared image URL', async
  expect(await cover.locator('.project-cover-background').getAttribute('src')).toBe(await cover.locator('.project-cover-main').getAttribute('src'));
  await expect(cover.locator('.project-cover-main')).toHaveCSS('mask-composite', /^intersect(?:, intersect)?$/);
  const button = page.locator('#cover-harness .project-link');
+ const arrow = button.locator('.project-copy .studio-circle-arrow');
+ await expect(arrow.locator('svg')).toBeVisible();
+ await expect(arrow).toHaveCSS('transform', 'none');
  await button.hover();
  await expect(cover).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -2)');
  await expect(cover.locator('.project-cover-foreground')).toHaveCSS('transform', 'matrix(1.02, 0, 0, 1.02, 0, 0)');
- await expect(button.locator('.project-copy svg')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 3, -3)');
+ await expect(arrow).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 2, -2)');
  await page.emulateMedia({ reducedMotion: 'reduce' });
+ await expect(arrow).toHaveCSS('transform', 'none');
  await expect(cover).toHaveCSS('transform', 'none');
  await expect(cover.locator('.project-cover-foreground')).toHaveCSS('transform', 'none');
 });

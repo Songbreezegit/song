@@ -1,13 +1,14 @@
 {
-  "eyebrow": "01 / Selected work",
-  "titleMain": "Small projects.",
-  "titleSub": "Useful things.",
-  "intro": "用代码和设计，做一些让生活更好的小东西。",
-  "illustrationAlt": "松屿在桌前与猫一起构建项目",
+  "eyebrow": "01 / 作品",
+  "titleMain": "做过的小项目，",
+  "titleSub": "解决真问题。",
+  "intro": "偏爱结构清楚、拿来就能用的工具。",
+  "illustrationAlt": "松屿坐在矮凳上画草图，小猫趴在膝头",
+  "interactLabel": "在数位板上画草图",
   "emptyMessage": "暂无已发布项目。",
-  "sloganAlt": "Small Projects. Big Changes.",
+  "sloganAlt": "小项目，真有用。",
   "collapse": "收起项目",
-  "moreCount": "还有 {count} 个项目，继续看看",
+  "moreCount": "展开其余 {count} 个项目",
   "viewAria": "查看项目：{title}",
   "modal": {
     "titleFallback": "内容详情",
@@ -18,6 +19,10 @@
     "downloadAndroid": "下载 Android 版",
     "projectWebsite": "项目官网",
     "closeAria": "关闭详情",
-    "emptyDetail": "未找到内容，可能尚未发布或已移除。"
+    "emptyDetail": "未找到内容，可能尚未发布或已移除。",
+    "prevNote": "上一篇",
+    "nextNote": "下一篇",
+    "wrapCode": "自动换行",
+    "unwrapCode": "横向滚动"
   }
 }

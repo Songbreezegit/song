@@ -1,12 +1,13 @@
 {
   "eyebrow": "03 / The person behind the pixels",
-  "titleMain": "about",
+  "titleMain": "about ",
   "titleSub1": "this ",
   "titleSub2": "builder.",
   "introGreeting": "Hi, I'm Songyu (Yang Song).",
   "introSub": "Learning, creating, and sharing along an evolving path.",
   "role": "Developer / Designer / Builder / Open Source",
-  "illustrationAlt": "Songyu on a sofa working on a laptop beside a cat and plants",
+  "illustrationAlt": "Songyu riding a bicycle with a film camera and a cat sitting in the front basket",
+  "interactLabel": "Spin the wheels and take a picture",
   "whoIAm": {
     "eyebrow": "Who I am",
     "title": "Crafting simple utilities with care and refinement.",

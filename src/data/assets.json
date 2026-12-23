@@ -218,5 +218,55 @@
     "src": "/assets/work/work-slogan-small-projects.webp",
     "width": 700,
     "height": 577
+  },
+  "hero-studio-light": {
+    "src": "/assets/redesign/hero-studio-light.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "hero-studio-dark": {
+    "src": "/assets/redesign/hero-studio-dark.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "work-studio-light": {
+    "src": "/assets/redesign/work-studio-light.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "work-studio-dark": {
+    "src": "/assets/redesign/work-studio-dark.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "notes-studio-light": {
+    "src": "/assets/redesign/notes-studio-light.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "notes-studio-dark": {
+    "src": "/assets/redesign/notes-studio-dark.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "about-studio-light": {
+    "src": "/assets/redesign/about-studio-light.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "about-studio-dark": {
+    "src": "/assets/redesign/about-studio-dark.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "contact-studio-light": {
+    "src": "/assets/redesign/contact-studio-light.webp",
+    "width": 1152,
+    "height": 864
+  },
+  "contact-studio-dark": {
+    "src": "/assets/redesign/contact-studio-dark.webp",
+    "width": 1152,
+    "height": 864
   }
 }

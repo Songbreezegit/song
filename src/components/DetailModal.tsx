@@ -1,6 +1,6 @@
 import { DataState } from './DataState';
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { X, ArrowUpRight, Copy, Check, Info } from 'lucide-react';
+import { X, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Check, Info, WrapText } from 'lucide-react';
 import { type Article, type Project, resolveProject, resolveArticle } from '../data/portfolioData';
 import { useI18n } from '../i18n/useI18n';
 import { safeExternalUrl } from '../lib/safeUrl';
@@ -13,6 +13,63 @@ interface DetailModalProps {
   loading?: boolean;
   error?: Error | null;
   onRetry?: () => void;
+  prevArticle?: Article | null;
+  nextArticle?: Article | null;
+  onNavigate?: (item: Article) => void;
+}
+
+type CopyState = {
+  status: 'idle' | 'copied' | 'error';
+  snippet: string;
+  ownerSlug: string | undefined;
+};
+
+function CodeBlock({
+  filename,
+  languageLabel,
+  snippet,
+  copyState,
+  onCopy,
+}: {
+  filename?: string;
+  languageLabel?: string;
+  snippet: string;
+  copyState: CopyState;
+  onCopy: (snippet: string) => void;
+}) {
+  const { t } = useI18n();
+  const [wrapped, setWrapped] = useState(false);
+  const isCopied = copyState.status === 'copied' && copyState.snippet === snippet;
+
+  return (
+    <div className={`code-block ${wrapped ? 'is-wrapped' : ''}`}>
+      <div className="code-block-bar">
+        <span>{filename || languageLabel}</span>
+        <div className="code-block-actions">
+          <button
+            type="button"
+            className="code-action-btn"
+            aria-pressed={wrapped}
+            onClick={() => setWrapped(w => !w)}
+          >
+            <WrapText size={13} />
+            <span>{wrapped ? t('work.modal.unwrapCode') : t('work.modal.wrapCode')}</span>
+          </button>
+          <button
+            type="button"
+            className="code-action-btn"
+            onClick={() => onCopy(snippet)}
+          >
+            {isCopied ? <Check size={13} /> : <Copy size={13} />}
+            <span>{isCopied ? t('common.actions.copied') : t('common.actions.copy')}</span>
+          </button>
+        </div>
+      </div>
+      <pre>
+        <code>{snippet}</code>
+      </pre>
+    </div>
+  );
 }
 
 export function DetailModal({
@@ -22,9 +79,15 @@ export function DetailModal({
   loading = false,
   error = null,
   onRetry,
+  prevArticle = null,
+  nextArticle = null,
+  onNavigate,
 }: DetailModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState('');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const previousSlugRef = useRef<string | undefined>(undefined);
+  const [copyState, setCopyState] = useState<CopyState>({ status: 'idle', snippet: '', ownerSlug: undefined });
   const { language, t } = useI18n();
 
   const open = Boolean(item || pending);
@@ -48,16 +111,37 @@ export function DetailModal({
     };
   }, [open]);
 
+  const itemSlug = item?.slug;
+  useEffect(() => {
+    if (!open) {
+      previousSlugRef.current = undefined;
+      return;
+    }
+    const switchedInPlace =
+      previousSlugRef.current !== undefined &&
+      itemSlug !== undefined &&
+      previousSlugRef.current !== itemSlug;
+    previousSlugRef.current = itemSlug;
+
+    if (dialog.current) dialog.current.scrollTop = 0;
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (switchedInPlace) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, itemSlug]);
+
+  const activeCopyState: CopyState =
+    copyState.ownerSlug === itemSlug ? copyState : { status: 'idle', snippet: '', ownerSlug: itemSlug };
+
   const resolvedItem = useMemo(() => {
     if (!item) return null;
-    if ('features' in item) {
-      return resolveProject(item, language);
-    }
-    if ('content' in item) {
-      return resolveArticle(item, language);
-    }
+    if ('features' in item) return resolveProject(item, language);
+    if ('content' in item) return resolveArticle(item, language);
     return item;
   }, [item, language]);
+
+  const resolvedPrev = useMemo(() => prevArticle ? resolveArticle(prevArticle, language) : null, [prevArticle, language]);
+  const resolvedNext = useMemo(() => nextArticle ? resolveArticle(nextArticle, language) : null, [nextArticle, language]);
 
   if (!open) return null;
 
@@ -66,6 +150,9 @@ export function DetailModal({
   const release = getProjectRelease(project);
   const sourceUrl = project ? safeExternalUrl(project.githubUrl) : null;
   const websiteUrl = project ? safeExternalUrl(project.liveUrl) : null;
+  const eyebrowText = article
+    ? `${article.category} / ${article.date} / ${article.readTime}`
+    : `${project?.categoryLabel} / ${project?.year}`;
 
   async function dismiss() {
     const el = dialog.current;
@@ -81,16 +168,16 @@ export function DetailModal({
   const copyCode = async (snippet: string) => {
     try {
       await navigator.clipboard.writeText(snippet);
-      setCopied(snippet);
+      setCopyState({ status: 'copied', snippet, ownerSlug: itemSlug });
     } catch {
-      setCopied(t('common.actions.copyFailed'));
+      setCopyState({ status: 'error', snippet, ownerSlug: itemSlug });
     }
   };
 
   return (
     <dialog
       ref={dialog}
-      className="detail-dialog"
+      className={`detail-dialog ${article ? 'is-article' : 'is-project'}`}
       aria-labelledby="detail-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -102,25 +189,27 @@ export function DetailModal({
     >
       <div className="detail-shell">
         <header className="detail-header">
-          <div>
-            <p className="eyebrow">
-              {article
-                ? `${article.category} / ${article.date} / ${article.readTime}`
-                : `${project?.categoryLabel} / ${project?.year}`}
-            </p>
-            <h2 id="detail-title">{resolvedItem?.title || t('work.modal.titleFallback')}</h2>
-            <p>{resolvedItem?.subtitle}</p>
+          <div className="detail-header-copy">
+            <p className={`eyebrow ${article ? 'detail-desktop-meta' : ''}`}>{eyebrowText}</p>
+            <h2 id="detail-title" ref={titleRef} tabIndex={-1} className="detail-header-title">
+              {resolvedItem?.title || t('work.modal.titleFallback')}
+            </h2>
+            {resolvedItem?.subtitle && (
+              <p className={`detail-header-subtitle ${article ? 'detail-desktop-meta' : ''}`}>
+                {resolvedItem.subtitle}
+              </p>
+            )}
           </div>
           <button
             autoFocus
-            className="icon-button"
+            className="icon-button detail-close-btn"
             onClick={dismiss}
             aria-label={t('work.modal.closeAria')}
           >
-            <X size={23} />
+            <X size={21} />
           </button>
         </header>
-        <div className="detail-body">
+        <div className="detail-body" ref={bodyRef}>
           {!resolvedItem && (
             <DataState
               loading={loading}
@@ -132,6 +221,11 @@ export function DetailModal({
           )}
           {article && (
             <>
+              <div className="detail-mobile-intro">
+                <p className="eyebrow">{eyebrowText}</p>
+                <p className="detail-mobile-title" aria-hidden="true">{article.title}</p>
+                {article.subtitle && <p className="detail-mobile-subtitle">{article.subtitle}</p>}
+              </div>
               {article.isFallback && (
                 <div className="article-fallback-banner" role="status">
                   <Info size={16} />
@@ -147,24 +241,13 @@ export function DetailModal({
                   ))}
                   {s.quote && <blockquote>{s.quote}</blockquote>}
                   {s.code && (
-                    <div className="code-block">
-                      <div>
-                        <span>{s.code.filename || s.code.language}</span>
-                        <button onClick={() => copyCode(s.code!.snippet)}>
-                          {copied === s.code.snippet ? (
-                            <Check size={14} />
-                          ) : (
-                            <Copy size={14} />
-                          )}
-                          {copied === s.code.snippet
-                            ? t('common.actions.copied')
-                            : t('common.actions.copy')}
-                        </button>
-                      </div>
-                      <pre>
-                        <code>{s.code.snippet}</code>
-                      </pre>
-                    </div>
+                    <CodeBlock
+                      filename={s.code.filename}
+                      languageLabel={s.code.language}
+                      snippet={s.code.snippet}
+                      copyState={activeCopyState}
+                      onCopy={copyCode}
+                    />
                   )}
                   {s.table && (
                     <div className="detail-table">
@@ -192,6 +275,36 @@ export function DetailModal({
                 </section>
               ))}
               <p className="detail-tags">{article.tags.map((tag) => `#${tag}`).join('  ')}</p>
+              {(prevArticle || nextArticle) && onNavigate && (
+                <nav className="detail-pager" aria-label={t('notes.eyebrow')}>
+                  {prevArticle && resolvedPrev ? (
+                    <button
+                      type="button"
+                      className="detail-pager-btn is-prev"
+                      onClick={() => onNavigate(prevArticle)}
+                    >
+                      <span className="detail-pager-label">
+                        <ArrowLeft size={14} />
+                        {t('work.modal.prevNote')}
+                      </span>
+                      <strong>{resolvedPrev.title}</strong>
+                    </button>
+                  ) : <span />}
+                  {nextArticle && resolvedNext ? (
+                    <button
+                      type="button"
+                      className="detail-pager-btn is-next"
+                      onClick={() => onNavigate(nextArticle)}
+                    >
+                      <span className="detail-pager-label">
+                        {t('work.modal.nextNote')}
+                        <ArrowRight size={14} />
+                      </span>
+                      <strong>{resolvedNext.title}</strong>
+                    </button>
+                  ) : <span />}
+                </nav>
+              )}
             </>
           )}
           {project && (
@@ -246,7 +359,11 @@ export function DetailModal({
             </>
           )}
           <span className="sr-only" role="status">
-            {copied.startsWith('复制失败') || copied.startsWith('Could not') ? copied : ''}
+            {activeCopyState.status === 'error'
+              ? t('common.actions.copyFailed')
+              : activeCopyState.status === 'copied'
+                ? t('common.actions.copied')
+                : ''}
           </span>
         </div>
       </div>

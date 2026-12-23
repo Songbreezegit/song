@@ -3,7 +3,8 @@
   "titleMain": "Small projects.",
   "titleSub": "Useful things.",
   "intro": "Crafting small, thoughtful tools and software that make everyday life a little better.",
-  "illustrationAlt": "Songyu building projects at a desk with a cat nearby",
+  "illustrationAlt": "Songyu sketches on a tablet with a cat resting on his knee.",
+  "interactLabel": "Sketch a quick interface wireframe",
   "emptyMessage": "No published projects yet.",
   "sloganAlt": "Small Projects. Big Changes.",
   "collapse": "Collapse projects",
@@ -18,6 +19,10 @@
     "downloadAndroid": "Download for Android",
     "projectWebsite": "Project Website",
     "closeAria": "Close details",
-    "emptyDetail": "Content not found. It may be unpublished or removed."
+    "emptyDetail": "Content not found. It may be unpublished or removed.",
+    "prevNote": "Previous",
+    "nextNote": "Next",
+    "wrapCode": "Wrap lines",
+    "unwrapCode": "Scroll horizontally"
   }
 }

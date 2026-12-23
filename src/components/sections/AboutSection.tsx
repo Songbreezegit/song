@@ -1,13 +1,16 @@
 import { SiteSettingsState, type SiteSettingsProps } from '../SiteSettingsState';
-import { Asset, FloatingBadge } from '../Asset';
+import { SketchIllustration } from '../SketchIllustration';
+import { SceneFxOverlay } from '../SceneFxOverlay';
+import { AboutTileIcon, SectionDivider, StudioOrb } from '../PublicVectors';
 import { ScrollReveal } from '../ScrollReveal';
 import { useI18n } from '../../i18n/useI18n';
+import { localizeLegacyDefault } from '../../lib/legacyDefaults';
 
 const DEFAULT_WHAT_I_BUILD = {
   zh: [
-    { title: 'Native Mobile Apps', desc: '追求丝滑流畅的交互、严苛的本地隐私防护与清晰的架构设计。' },
-    { title: 'Productivity Tools', desc: '把高频繁琐的日常操作，凝练为一键执行的轻量小工具与 CLI。' },
-    { title: 'Personal Web Spaces', desc: '构建兼具静谧美感、工匠细节与无障碍体验的现代网络空间。' },
+    { title: 'Android 应用', desc: '看重流畅交互、本地隐私与清晰架构。' },
+    { title: '效率小工具', desc: '把重复琐事收进轻量工具和命令行里。' },
+    { title: '个人网页', desc: '安静耐看、细节扎实，也兼顾无障碍。' },
   ],
   en: [
     { title: 'Native Mobile Apps', desc: 'Prioritizing fluid micro-interactions, offline privacy, and clean architecture.' },
@@ -50,25 +53,27 @@ export function AboutSection(props: SiteSettingsProps) {
   const greeting = language === 'zh' ? about?.greeting || t('about.introGreeting') : t('about.introGreeting');
   const bio = language === 'zh' ? about?.bio || t('about.whoIAm.bio') : t('about.whoIAm.bio');
   const location = language === 'zh' ? about?.location || t('about.whoIAm.location') : t('about.whoIAm.location');
-  const basedIn = language === 'zh' ? settings?.based_in || '中国 · 重庆' : language === 'ja' ? '中国・重慶' : 'Chongqing, China';
+  const basedIn = language === 'zh'
+    ? localizeLegacyDefault(settings?.based_in, language, t, 'home.hero.defaultLocation')
+    : language === 'ja' ? '中国・重慶' : 'Chongqing, China';
 
   const buildingVal =
     language === 'zh'
-      ? settings?.currently?.building || 'SONG ISLE (个人技术内容与数字空间系统)'
+      ? settings?.currently?.building || '松屿（个人笔记与数字空间）'
       : language === 'ja'
-      ? 'SONG ISLE（個人技術アーカイブ＆デジタル空間）'
-      : 'SONG ISLE (Personal digital space & technical archive)';
+        ? 'SONG ISLE（個人技術アーカイブ＆デジタル空間）'
+        : 'SONG ISLE (Personal digital space & technical archive)';
 
   const learningVal =
     language === 'zh'
-      ? settings?.currently?.learning || 'AI × Application Development (端侧与应用实践)'
+      ? settings?.currently?.learning || 'AI 与日常应用结合'
       : language === 'ja'
-      ? 'AI × アプリケーション開発（エッジ知能と実践）'
-      : 'AI × Application Engineering (Edge intelligence & workflow tooling)';
+        ? 'AI × アプリケーション開発（エッジ知能と実践）'
+        : 'AI × Application Engineering (Edge intelligence & workflow tooling)';
 
   const exploringVal =
     language === 'zh'
-      ? settings?.currently?.exploring || 'Developer Tools / AI / Web & Android'
+      ? settings?.currently?.exploring || '开发工具 / AI / Web 与 Android'
       : 'Developer Tools / AI / Web & Android';
 
   const whatIBuildItems =
@@ -81,81 +86,90 @@ export function AboutSection(props: SiteSettingsProps) {
     <section id="about" className="section about-section">
       <div className="container">
         <SiteSettingsState {...props} />
-        <div className="about-top">
-          <ScrollReveal className="about-title">
-            <p className="eyebrow">{t('about.eyebrow')}</p>
-            <h2>
+        <div className="about-open-top">
+          <ScrollReveal className="about-bio">
+            <div className="studio-section-eyebrow">
+              <StudioOrb tone="coral" size={20} />
+              <p className="eyebrow">{t('about.eyebrow')}</p>
+            </div>
+            <h2 className="about-headline">
               {t('about.titleMain')}
-              <br />
               {t('about.titleSub1')}
               <span className="sage-text">{t('about.titleSub2')}</span>
             </h2>
-            <p className="section-intro">
-              {greeting}
-              <br />
-              {t('about.introSub')}
-            </p>
-            <p className="small-label">{t('about.role')}</p>
-          </ScrollReveal>
-          <ScrollReveal className="about-illustration">
-            <Asset name="about-hero-illustration" alt={t('about.illustrationAlt')} />
-            <FloatingBadge name="about-badge-curious-human" />
-          </ScrollReveal>
-        </div>
-
-        <div className="about-grid">
-          <ScrollReveal className="about-bio">
-            <Asset name="about-icon-sprout" />
-            <div>
-              <p className="eyebrow">{t('about.whoIAm.eyebrow')}</p>
-              <h3>{t('about.whoIAm.title')}</h3>
-              <p>{bio}</p>
-              <span className="small-label">{location}</span>
+            <p className="about-greeting">{greeting}</p>
+            <p className="about-bio-text">{bio}</p>
+            <div className="about-meta-pills">
+              <span className="studio-meta-pill">{location}</span>
+              <span className="studio-meta-pill">{t('about.role')}</span>
             </div>
           </ScrollReveal>
 
+          <ScrollReveal className="about-illustration studio-sketch-open">
+            <SketchIllustration
+              name="about-studio"
+              alt={t('about.illustrationAlt')}
+              overlay={(geometry) => (
+                <SceneFxOverlay
+                  scene="about-studio"
+                  geometry={geometry}
+                  label={t('about.interactLabel')}
+                />
+              )}
+            />
+          </ScrollReveal>
+        </div>
+
+        <div className="about-open-columns">
           <ScrollReveal className="about-now">
-            <Asset name="about-icon-spark" />
-            <p className="eyebrow">{t('about.whatLearning.eyebrow')}</p>
+            <div className="bento-card-head">
+              <AboutTileIcon kind="spark" />
+              <p className="eyebrow">{t('about.whatLearning.eyebrow')}</p>
+            </div>
             <h3>{t('about.whatLearning.title')}</h3>
-            <p>
-              <strong>{t('about.whatLearning.building')}</strong>
-              <br />
-              {buildingVal}
-            </p>
-            <p>
-              <strong>{t('about.whatLearning.learning')}</strong>
-              <br />
-              {learningVal}
-            </p>
-            <p>
-              <strong>{t('about.whatLearning.exploring')}</strong>
-              <br />
-              {exploringVal}
-            </p>
-          </ScrollReveal>
-
-          <ScrollReveal className="about-build">
-            <Asset name="about-icon-code" />
-            <p className="eyebrow">{t('about.whatBuild.eyebrow')}</p>
-            {whatIBuildItems.map((item) => (
-              <div key={item.title}>
-                <h4>{item.title}</h4>
-                <p>{item.desc}</p>
+            <dl className="about-now-list">
+              <div>
+                <dt>{t('about.whatLearning.building')}</dt>
+                <dd>{buildingVal}</dd>
               </div>
-            ))}
+              <div>
+                <dt>{t('about.whatLearning.learning')}</dt>
+                <dd>{learningVal}</dd>
+              </div>
+              <div>
+                <dt>{t('about.whatLearning.exploring')}</dt>
+                <dd>{exploringVal}</dd>
+              </div>
+            </dl>
           </ScrollReveal>
 
-          <ScrollReveal className="about-life">
-            <Asset name="about-icon-mountain" />
-            <p className="eyebrow">{t('about.awayFromKeyboard.eyebrow')}</p>
+          <ScrollReveal className="about-build" delayMs={55}>
+            <div className="bento-card-head">
+              <AboutTileIcon kind="code" />
+              <p className="eyebrow">{t('about.whatBuild.eyebrow')}</p>
+            </div>
+            <div className="about-build-list">
+              {whatIBuildItems.map((item) => (
+                <div key={item.title} className="about-build-item">
+                  <h4>{item.title}</h4>
+                  <p>{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal className="about-life" delayMs={110}>
+            <div className="bento-card-head">
+              <AboutTileIcon kind="mountain" />
+              <p className="eyebrow">{t('about.awayFromKeyboard.eyebrow')}</p>
+            </div>
             <h3>
               {t('about.awayFromKeyboard.title1')}
               <br />
               {t('about.awayFromKeyboard.title2')}
             </h3>
             <p>{t('about.awayFromKeyboard.desc')}</p>
-            <p className="small-label">{basedIn}</p>
+            <span className="studio-meta-pill">{basedIn}</span>
           </ScrollReveal>
         </div>
 
@@ -182,11 +196,8 @@ export function AboutSection(props: SiteSettingsProps) {
             </div>
           </div>
         </details>
-        <Asset
-          name="about-divider-nice-to-meet-you"
-          className="section-divider"
-          alt={t('about.dividerAlt')}
-        />
+
+        <SectionDivider text={t('about.dividerAlt')} />
       </div>
     </section>
   );

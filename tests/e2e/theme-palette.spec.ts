@@ -4,11 +4,12 @@ const offlineOrigin = 'http://127.0.0.1:5175';
 const viewports = [
   { width: 1920, height: 1080 }, { width: 1600, height: 900 },
   { width: 1440, height: 900 }, { width: 1280, height: 800 },
-  { width: 390, height: 844 },
+  { width: 820, height: 1180 }, { width: 768, height: 1024 },
+  { width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 },
 ];
 const layoutSelectors = [
   '.brand', '.header-actions', '.hero-copy', '.hero-person', '.cta',
-  '#home', '#work', '#notes', '#about', '#contact', '.site-footer', '.not-found-content',
+  '#home', '#work', '#notes', '#about', '.about-bio', '.about-meta-pills', '#contact', '.site-footer', '.not-found-content',
 ];
 
 async function layout(page: Page) {
@@ -80,13 +81,37 @@ for (const viewport of viewports) {
                 return color;
               };
               const sectionColors = ['--bg-page-base', '--bg-home', '--bg-work', '--bg-notes', '--bg-about', '--bg-contact', '--bg-footer'].map(resolveToken);
-              const backgrounds = [...sectionColors, resolveToken('--surface-white'), resolveToken('--blue-soft')];
+              const backgrounds = [...sectionColors, resolveToken('--surface-white'), resolveToken('--surface-subtle')];
+              const accentColors = ['--accent', '--accent-rose'].map(resolveToken);
+              const hue = (color: string) => {
+                const [r, g, b] = rgb(color).map(v => v / 255);
+                const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+                if (d === 0) return 0;
+                const h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+                return h * 60;
+              };
               const primary = getComputedStyle(document.querySelector('.cta')!);
               const secondary = document.querySelector('.cta-secondary');
               const secondaryStyle = secondary ? getComputedStyle(secondary) : null;
-              const protectedImages = Array.from(document.querySelectorAll('.hero-person, .hero-person img, .work-illustration > img, .notes-illustration > img, .about-illustration > img, .contact-illustration > img, .floating-badge, .floating-badge img, .brand img, .loader-mark > img:first-child'));
+              const unfilteredElements = Array.from(document.querySelectorAll('.hero-person, .hero-person .sketch-img, .work-illustration .sketch-img, .notes-illustration .sketch-img, .about-illustration .sketch-img, .contact-illustration .sketch-img, .brand img, .loader-mark > img:first-child'));
+              const activeIllustrations = Array.from(document.querySelectorAll('.hero-person .sketch-img-dark, .work-illustration .sketch-img-dark, .notes-illustration .sketch-img-dark, .about-illustration .sketch-img-dark, .contact-illustration .sketch-img-dark')) as HTMLImageElement[];
+              const hiddenLightIllustrations = Array.from(document.querySelectorAll('.hero-person .sketch-img-light, .work-illustration .sketch-img-light, .notes-illustration .sketch-img-light, .about-illustration .sketch-img-light, .contact-illustration .sketch-img-light'));
+              const sketchWrappers = Array.from(document.querySelectorAll('.hero-art, .hero-person, .work-illustration, .notes-illustration, .about-illustration, .contact-illustration, .sketch-figure'));
+              const framelessSections = Array.from(document.querySelectorAll('.hero-copy, .about-bio, .about-now, .about-build, .about-life, .about-details, .contact-console, .footer-inner, .not-found-content'));
+              const cornerAlphas = activeIllustrations.map(img => {
+                if (!img.complete || !img.naturalWidth || !img.naturalHeight) return [-1, -1, -1, -1];
+                const canvas = document.createElement('canvas');
+                canvas.width = 16;
+                canvas.height = 16;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return [-1, -1, -1, -1];
+                ctx.drawImage(img, 0, 0, 16, 16);
+                const coords = [[0, 0], [15, 0], [0, 15], [15, 15]];
+                return coords.map(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3]);
+              });
               return {
                 overflow: document.documentElement.scrollWidth > innerWidth,
+                clockCount: document.querySelectorAll('.studio-clock-card, .studio-clock-dial-svg').length,
                 primaryContrast: contrast(primary.color, primary.backgroundColor),
                 primaryLightness: luminance(rgb(primary.backgroundColor)),
                 secondaryContrast: secondaryStyle ? contrast(secondaryStyle.color, secondaryStyle.backgroundColor) : null,
@@ -94,12 +119,26 @@ for (const viewport of viewports) {
                 headingContrast: sectionColors.map(background => contrast(root.color, background)),
                 sectionChroma: sectionColors.map(color => Math.max(...rgb(color)) - Math.min(...rgb(color))),
                 sectionLightness: sectionColors.map(color => luminance(rgb(color))),
+                accentHues: accentColors.map(hue),
                 globalFilters: Array.from(document.querySelectorAll('html, body, #root, main'), element => getComputedStyle(element).filter),
-                imageFilters: protectedImages.map(element => getComputedStyle(element).filter),
+                unfilteredFilters: unfilteredElements.map(element => getComputedStyle(element).filter),
+                illustrationBackgroundImages: activeIllustrations.map(element => getComputedStyle(element).backgroundImage),
+                activeIllustrationDisplays: activeIllustrations.map(element => getComputedStyle(element).display),
+                hiddenLightDisplays: hiddenLightIllustrations.map(element => getComputedStyle(element).display),
+                illustrationCornerAlphas: cornerAlphas,
+                sketchWrapperStyles: sketchWrappers.map(element => {
+                  const s = getComputedStyle(element);
+                  return { bg: s.backgroundColor, border: s.borderTopWidth, shadow: s.boxShadow, radius: s.borderRadius };
+                }),
+                framelessSectionStyles: framelessSections.map(element => {
+                  const s = getComputedStyle(element);
+                  return { bg: s.backgroundColor, shadow: s.boxShadow };
+                }),
                 logoMask: getComputedStyle(document.querySelector('.brand')!, '::before').maskImage,
               };
             });
             expect(audit.overflow).toBe(false);
+            expect(audit.clockCount).toBe(0);
             expect(audit.primaryContrast).toBeGreaterThan(7);
             expect(audit.primaryLightness).toBeGreaterThan(.8);
             expect(audit.primaryLightness).toBeLessThan(.95);
@@ -111,10 +150,31 @@ for (const viewport of viewports) {
               expect(lightness).toBeGreaterThan(.005);
               expect(lightness).toBeLessThan(.02);
             }
+            for (const accentHue of audit.accentHues) {
+              expect(accentHue < 55 || accentHue > 175).toBe(true); // no yellow-green/green/teal
+              expect(accentHue < 185 || accentHue > 330).toBe(true); // no sky-blue/purple
+            }
             expect(audit.globalFilters.every(filter => filter === 'none')).toBe(true);
-            expect(audit.imageFilters.every(filter => filter === 'none')).toBe(true);
+            expect(audit.unfilteredFilters.every(filter => filter === 'none')).toBe(true);
+            expect(audit.illustrationBackgroundImages.every(bg => bg === 'none')).toBe(true);
+            if (route === 'home') {
+              expect(audit.activeIllustrationDisplays).toHaveLength(5);
+              expect(audit.activeIllustrationDisplays.every(d => d === 'block')).toBe(true);
+              expect(audit.hiddenLightDisplays.every(d => d === 'none')).toBe(true);
+              expect(audit.illustrationCornerAlphas.every(corners => corners.every(alpha => alpha === 0))).toBe(true);
+            }
+            expect(audit.sketchWrapperStyles.every(s => s.bg === 'rgba(0, 0, 0, 0)' && s.border === '0px' && s.shadow === 'none' && s.radius === '0px')).toBe(true);
+            expect(audit.framelessSectionStyles.every(s => s.bg === 'rgba(0, 0, 0, 0)' && s.shadow === 'none')).toBe(true);
             expect(audit.logoMask).toContain('home-logo-wordmark.webp');
             await info.attach(`${route}-palette-audit`, { body: JSON.stringify(audit, null, 2), contentType: 'application/json' });
+          }
+
+          if (route === 'home') {
+            // A clipped grid can hide an overflowing translated label without increasing the page width.
+            for (const selector of ['.about-open-top', '.about-bio', '.about-meta-pills']) {
+              const overflow = await page.locator(selector).evaluate(el => el.scrollWidth - el.clientWidth);
+              expect(overflow, `${language} ${theme} ${selector} exceeds its container`).toBeLessThanOrEqual(1);
+            }
           }
 
           for (const section of sections) {
