@@ -105,6 +105,8 @@ function VariantEditor({ postId, variantId }: { postId: string; variantId: strin
     <AdminEditorHeader title={readOnly ? '查看平台稿' : '编辑平台稿'} meta={`${profile.name} · ${accountName} · 稿件 v${record.version}`}
       backTo={base} isDirty={editor.isDirty} saving={editor.saving} lastSavedAt={editor.lastSavedAt}
       actions={<>
+        {!editor.isDirty && !disabled && <Link className="admin-btn admin-btn-primary"
+          to={`/admin/distribution/posts/${postId}/dispatch?account=${record.account_id}`}>核对与发布</Link>}
         {record.status === 'ready' && !editor.isDirty && !disabled &&
           <Link className="admin-btn admin-btn-secondary" to={newPublishTaskPath({ variant: record.id, post: postId })}><CalendarPlus size={15} />安排发布</Link>}
         <button type="button" className="admin-btn admin-btn-secondary" disabled={options.loading || editor.saving} onClick={options.reload}><RefreshCw size={15} />刷新内容源</button>

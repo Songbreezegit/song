@@ -56,7 +56,10 @@ function sampleAccent(palette: Palette, u: number): [number, number, number] {
   return mixRgb(palette.amber, palette.indigo, (wrapped - 0.68) / 0.32);
 }
 
-export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement | null> }) {
+export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
+  hostRef: RefObject<HTMLElement | null>;
+  workspace?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -75,6 +78,7 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
     let spacing = 30;
     let dpr = 1;
     let rafId = 0;
+    let lastFrame = -Infinity;
     let startTime = performance.now();
 
     const pointer = {
@@ -88,13 +92,15 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
 
     const ripples: RippleWave[] = [];
 
+    // The console may be many screens tall. Its fixed canvas uses viewport coordinates.
+    const surface = workspace ? canvas : host;
     const resize = () => {
-      const rect = host.getBoundingClientRect();
+      const rect = surface.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
       isMobile = width <= 760;
-      spacing = isMobile ? 34 : 30;
-      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      spacing = workspace ? Math.max(isMobile ? 32 : 28, Math.ceil(Math.sqrt(width * height / 2000))) : isMobile ? 34 : 30;
+      dpr = Math.min(window.devicePixelRatio || 1, workspace ? 1.25 : isMobile ? 1.5 : 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -155,7 +161,7 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
           const outerFade = edgeDist < 0.76 ? 1 : Math.max(0, 1 - (edgeDist - 0.76) / 0.48);
           const centerQuiet = isMobile ? 0.62 : 0.48;
           const centerLift = Math.min(1, edgeDist / 0.68);
-          const fieldMask = outerFade * (centerQuiet + (1 - centerQuiet) * centerLift);
+          const fieldMask = workspace ? 0.7 + 0.3 * centerLift : outerFade * (centerQuiet + (1 - centerQuiet) * centerLift);
           if (fieldMask <= 0.02) continue;
 
           let drawX = baseX;
@@ -244,7 +250,10 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
     };
 
     const tick = (nowMs: number) => {
-      drawFrame(nowMs, true);
+      if (!workspace || nowMs - lastFrame >= (isMobile ? 1000 / 20 : 1000 / 30) - 1) {
+        drawFrame(nowMs, true);
+        lastFrame = nowMs;
+      }
       rafId = requestAnimationFrame(tick);
     };
 
@@ -261,9 +270,9 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
 
     const handlePointerMove = (event: PointerEvent) => {
       if (reducedMotion || isMobile || event.pointerType !== 'mouse') return;
-      const rect = host.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
+      const rect = workspace ? null : host.getBoundingClientRect();
+      const x = event.clientX - (rect?.left ?? 0);
+      const y = event.clientY - (rect?.top ?? 0);
       if (!pointer.active) {
         pointer.x = x;
         pointer.y = y;
@@ -280,8 +289,9 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
     const handleHostClick = (event: MouseEvent) => {
       if (reducedMotion) return;
       const target = event.target as HTMLElement;
+      if (workspace && (!event.detail || target.closest('a,button,label,input,select,textarea,summary,[contenteditable],[role="dialog"]'))) return;
       if (target.closest('.admin-login-card, .admin-login-bar')) return;
-      const rect = host.getBoundingClientRect();
+      const rect = surface.getBoundingClientRect();
       const isClock = Boolean(target.closest('.admin-login-art'));
       const maxRipples = isMobile ? 2 : 4;
       if (ripples.length >= maxRipples) ripples.shift();
@@ -315,7 +325,7 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
         drawFrame(performance.now(), false);
       }
     });
-    resizeObserver.observe(host);
+    resizeObserver.observe(surface);
 
     const themeObserver = new MutationObserver(() => {
       const nextDark = document.documentElement.classList.contains('dark');
@@ -344,7 +354,7 @@ export function AdminDotWaveCanvas({ hostRef }: { hostRef: RefObject<HTMLElement
       motionQuery.removeEventListener('change', handleMotionChange);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [hostRef]);
+  }, [hostRef, workspace]);
 
   return <canvas ref={canvasRef} className="admin-backdrop-dot-wave" aria-hidden="true" />;
 }

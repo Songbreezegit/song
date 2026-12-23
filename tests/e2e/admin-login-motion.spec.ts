@@ -99,14 +99,14 @@ test('reduced motion disables continuous login animations while keeping the orb 
   await page.goto('/admin/login');
   await expect(page.getByRole('heading', { name: '后台登录' })).toBeVisible();
 
-  const secText = await page.locator('.admin-clock-seconds span').textContent();
-  const sec = Number(secText);
+  // Read the displayed second and angle atomically, even at a second boundary.
   const state = await page.evaluate(() => {
     const sweep = document.querySelector('.admin-dial-sweep') as SVGGElement;
     const aurora = document.querySelector('.admin-aurora-blob.is-indigo')!;
     const orbit = document.querySelector('.admin-backdrop-orbit.is-outer')!;
     const colon = document.querySelector('.admin-dot-colon')!;
     return {
+      second: Number(document.querySelector('.admin-clock-seconds span')!.textContent),
       sweepAnim: getComputedStyle(sweep).animationName,
       sweepAngleVar: sweep.style.getPropertyValue('--admin-sec-angle'),
       sweepTransform: getComputedStyle(sweep).transform,
@@ -125,8 +125,8 @@ test('reduced motion disables continuous login animations while keeping the orb 
   expect(state.auroraAnim).toBe('none');
   expect(state.orbitAnim).toBe('none');
   expect(state.colonAnim).toBe('none');
-  expect(state.sweepAngleVar).toBe(`${sec * 6}deg`);
-  if (sec % 60 !== 0) {
+  expect(state.sweepAngleVar).toBe(`${state.second * 6}deg`);
+  if (state.second % 60 !== 0) {
     expect(state.sweepTransform).not.toBe('none');
   }
 });

@@ -113,3 +113,7 @@ npm run build
 # 本地预览生产构建
 npm run preview
 ```
+
+## 后台内容分发
+
+从「内容分发 → 矩阵账号」查看各渠道的授权要求，在「内容库 → 平台版本」核对保存的稿件。原有发布日历仍由管理员手动执行。可选的立即发布服务默认关闭，启用前请核对[八个平台的资质、费用与接入范围](docs/admin-distribution-direct.md)，并按[发布服务配置与验收](docs/admin-distribution-setup.md)设置同源 Worker、D1 和授权回调。

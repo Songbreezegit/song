@@ -39,7 +39,7 @@
 }
 .admin-inventory-add:hover { background: var(--admin-primary); color: var(--admin-primary-ink); }
 
-/* Both click charts use the same series colours as the trend and share ring. */
+/* Clicks, shares and trends use the same two series colours. */
 .admin-click-metric.is-article { grid-area: articles; --series: var(--admin-chart-articles); }
 .admin-click-metric.is-project { grid-area: projects; --series: var(--admin-chart-projects); }
 .admin-click-metric {
@@ -56,13 +56,22 @@
 }
 .admin-click-bars i { background: var(--series); border-radius: 6px; }
 .admin-analytics-setup { grid-area: share; display: grid; place-content: center; justify-items: center; gap: 14px; }
-.admin-analytics-distribution { grid-area: share; display: flex; flex-direction: column; gap: 10px; }
-.admin-distribution-chart { display: flex; align-items: center; justify-content: space-evenly; flex: 1; gap: 12px; }
-.admin-analytics-donut { width: min(42%, 116px); aspect-ratio: 1; }
-.admin-analytics-donut svg { display: block; }
-.admin-analytics-distribution-values { display: grid; gap: 12px; }
-.admin-analytics-distribution-values > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.admin-analytics-distribution-values strong { font-weight: 650; }
+.admin-analytics-distribution {
+  grid-area: share; display: flex; flex-direction: column;
+  background:
+    radial-gradient(ellipse 95% 80% at 0% 120%, color-mix(in srgb, var(--admin-chart-articles) 13%, transparent), transparent),
+    radial-gradient(ellipse 95% 80% at 100% 120%, color-mix(in srgb, var(--admin-chart-projects) 13%, transparent), transparent),
+    var(--admin-surface);
+}
+.admin-distribution-chart { margin-top: auto; display: grid; gap: 11px; }
+.admin-share-track { display: flex; gap: 3px; height: 15px; border-radius: 6px; overflow: hidden; }
+.admin-share-track:empty { background: var(--admin-surface-subtle); }
+.admin-share-track span { flex-basis: 0; min-width: 1px; border-radius: 3px; }
+.admin-share-track .is-articles { background: var(--admin-chart-articles); }
+.admin-share-track .is-projects { background: var(--admin-chart-projects); }
+.admin-analytics-distribution-values { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.admin-analytics-distribution-values > div { display: flex; align-items: baseline; gap: 8px; }
+.admin-analytics-distribution-values strong { font-size: 15px; font-weight: 650; }
 
 /* Both panels stretch to the same row. Their headers share a baseline even when the list is empty. */
 .admin-analytics-trend { grid-column: span 2; }
@@ -111,7 +120,6 @@
   .admin-analytics-inventory { --orb-size: 24px; gap: 10px; }
   .admin-inventory-link { padding: 14px 11px; font-size: 13px; }
   .admin-inventory-add { width: 27px; height: 27px; right: 7px; top: 10px; }
-  .admin-analytics-distribution-values > div { gap: 8px; }
   .admin-dashboard-content .admin-recent-item .admin-content-icon { display: none; }
   .admin-dashboard-content .admin-status-badge { padding: 3px 6px; gap: 4px; }
 }
@@ -126,7 +134,7 @@
   .admin-analytics-metric { padding-left: 12px; }
   .admin-analytics-metric:first-child { padding-left: 0; }
   .admin-analytics-metric dd { font-size: 24px; }
-  .admin-analytics-distribution-values > div { flex-direction: column; align-items: flex-start; gap: 0; }
+  .admin-analytics-distribution-values > div { gap: 5px; }
 }
 @media (max-width: 800px) {
   .admin-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "views views" "articles projects" "inventory inventory" "share share"; }
@@ -137,10 +145,6 @@
   .admin-analytics-inventory { --orb-size: 30px; gap: var(--tile-gap); }
   .admin-inventory-link { padding: var(--tile-padding); }
   .admin-inventory-add { right: 10px; width: 30px; height: 30px; }
-  .admin-distribution-chart { justify-content: start; gap: 8%; }
-  .admin-analytics-donut { width: 84px; }
-  .admin-analytics-distribution-values { flex: 1; grid-template-columns: 1fr 1fr; }
-  .admin-analytics-distribution-values strong { font-size: 20px; }
   .admin-dashboard-content .admin-recent-item .admin-content-icon { display: grid; }
 }
 @media (max-width: 600px) {

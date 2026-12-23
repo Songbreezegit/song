@@ -1,0 +1,17 @@
+{
+  // Local integration profile. Production needs its own bound database and credentials.
+  "name": "song-dispatch-local",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-09-16",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/distribution/*"]
+  },
+  "d1_databases": [{ "binding": "DISPATCH_DB", "database_name": "song-dispatch-local", "database_id": "00000000-0000-4000-8000-000000000000" }],
+  "vars": { "SITE_ORIGIN": "http://127.0.0.1:8787", "DISPATCH_ENABLED": "false" },
+  "observability": { "enabled": false },
+  "workers_dev": false,
+  "preview_urls": false
+}

@@ -32,3 +32,6 @@ dist-ssr
 /security-test-results/
 
 /supabase/.temp/
+/.wrangler/
+/.dev.vars*
+/wrangler.dispatch.local.jsonc

@@ -8,7 +8,7 @@ export default defineConfig({
   webServer: [{
     command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',
     url: 'http://127.0.0.1:5174', reuseExistingServer: !process.env.CI,
-    env: { VITE_SUPABASE_URL: 'https://backend-v1-test.supabase.co', VITE_SUPABASE_ANON_KEY: 'test-public-key' },
+    env: { VITE_SUPABASE_URL: 'https://backend-v1-test.supabase.co', VITE_SUPABASE_ANON_KEY: 'test-public-key', VITE_DISTRIBUTION_API: 'true' },
   }, {
     command: 'npm run dev -- --host 127.0.0.1 --port 5175 --strictPort',
     url: 'http://127.0.0.1:5175', reuseExistingServer: !process.env.CI,

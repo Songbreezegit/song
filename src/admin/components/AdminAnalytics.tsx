@@ -90,16 +90,11 @@ export function AnalyticsDistribution({ articles, projects }: { articles: number
   const articleTenths = Math.round(articleRatio * 10);
   return <section className="admin-card admin-analytics-distribution">
     <h2 className="admin-card-title">内容点击分布</h2>
+    <div className="admin-click-count"><strong>{totalLabel}</strong><span>{total ? '次点击' : '当前时段暂无点击'}</span></div>
     <div className="admin-distribution-chart">
-      <div className="admin-analytics-donut" role="img" aria-label={total ? `共 ${totalLabel} 次，文章 ${formatMetric(articles)} 次，项目 ${formatMetric(projects)} 次` : '当前时段还没有内容点击'}>
-        <svg viewBox="0 0 160 160" aria-hidden="true">
-          <circle cx="80" cy="80" r="68" className="admin-donut-base" />
-          {total > 0 && <g transform="rotate(-90 80 80)">
-            <circle cx="80" cy="80" r="68" className="admin-donut-projects" />
-            <circle cx="80" cy="80" r="68" pathLength="100" strokeDasharray={`${articleRatio} 100`} className="admin-donut-articles" />
-          </g>}
-          <text x="80" y="80" textAnchor="middle" dominantBaseline="central" fontSize={Math.min(38, 175 / totalLabel.length)}>{totalLabel}</text>
-        </svg>
+      <div className="admin-share-track" role="img" aria-label={total ? `共 ${totalLabel} 次，文章 ${formatMetric(articles)} 次，项目 ${formatMetric(projects)} 次` : '当前时段还没有内容点击'}>
+        {articles > 0 && <span className="is-articles" style={{ flexGrow: articles }} />}
+        {projects > 0 && <span className="is-projects" style={{ flexGrow: projects }} />}
       </div>
       <div className="admin-analytics-distribution-values">
         <div className="is-articles"><span><i />文章</span><strong>{total ? `${articleTenths / 10}%` : '—'}</strong></div>
