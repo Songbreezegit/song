@@ -50,7 +50,12 @@ const article: Shape = { ...common, category: text(100), category_slug: oneOf(['
 const email: Rule = (value, label) => { text(254)(value, label); if (value && !safeMailto(value)) fail(label, '邮箱格式无效。'); };
 const site: Shape = { site_intro: text(10000), based_in: text(500),
   currently: object({ text: text(5000), building: text(5000), learning: text(5000), exploring: text(5000), date: text(100) }),
-  contact: object({ github: url(), x: url(), bilibili: url(), email, githubUser: text(200), xUser: text(200), bilibiliUser: text(200), status: text(1000) }, ['github', 'x', 'bilibili', 'email']),
+  contact: object({
+    email, status: text(1000),
+    github: url(), githubUser: text(200), bilibili: url(), bilibiliUser: text(200),
+    youtube: url(), youtubeUser: text(200), x: url(), xUser: text(200),
+    instagram: url(), instagramUser: text(200), tiktok: url(), tiktokUser: text(200),
+  }, ['github', 'x', 'bilibili', 'email']),
   about: object({ greeting: text(1000), role: text(1000), bio: text(50000), location: text(500),
     whatIDo: list(object({ title: text(500), desc: text(5000) })), techStack: list(object({ category: text(500), items: list(text(200)) })),
     now: list(object({ label: text(500), value: text(5000) })), path: list(object({ year: text(40), event: text(5000) })) }) };

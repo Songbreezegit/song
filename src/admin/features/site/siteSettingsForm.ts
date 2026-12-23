@@ -1,11 +1,12 @@
 import type { SiteSettingsRecord } from '../../../types/database';
+import { CONTACT_PROFILE_DEFAULTS } from '../../../data/portfolioData';
 import { normalizeSiteSettings } from '../../../services/siteService';
 
 export type SiteSettingsDraft = Omit<SiteSettingsRecord, 'id' | 'updated_at'>;
 
 export function createSiteSettingsDraft(): SiteSettingsDraft {
   return { site_intro: '', based_in: '', currently: { text: '', building: '', learning: '', exploring: '', date: '' },
-    contact: { email: '', github: '', githubUser: '', x: '', xUser: '', bilibili: '', bilibiliUser: '', status: '' },
+    contact: { email: '', github: '', githubUser: '', bilibili: '', bilibiliUser: '', ...CONTACT_PROFILE_DEFAULTS },
     about: { greeting: '', role: '', bio: '', location: '', whatIDo: [], techStack: [], now: [], path: [] } };
 }
 

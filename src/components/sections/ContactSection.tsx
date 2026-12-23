@@ -3,31 +3,34 @@ import { ArrowUpRight, Copy, Check } from 'lucide-react';
 import { SiteSettingsState, type SiteSettingsProps } from '../SiteSettingsState';
 import { SketchIllustration } from '../SketchIllustration';
 import { SceneFxOverlay } from '../SceneFxOverlay';
-import { EmailIconTile, SocialIconTile, StudioOrb } from '../PublicVectors';
+import { EmailIconTile, SocialIconTile, StudioOrb, type SocialPlatform } from '../PublicVectors';
 import { CTAButton } from '../CTAButton';
 import { ScrollReveal } from '../ScrollReveal';
 import { useI18n } from '../../i18n/useI18n';
-import { localizeLegacyDefault } from '../../lib/legacyDefaults';
 import { safeExternalUrl, safeMailto } from '../../lib/safeUrl';
 import { CONTACT_DATA, SOCIAL_PROFILES } from '../../data/portfolioData';
 
 export function ContactSection(props: SiteSettingsProps) {
-  const { language, t } = useI18n();
-  const contact = props.settings?.contact;
-  const emailAddress = contact?.email || 'dogfishgcordialf@gmail.com';
+  const { t } = useI18n();
+  const contact = props.settings?.contact ?? CONTACT_DATA;
+  const emailAddress = contact.email || CONTACT_DATA.email;
   const emailUrl = safeMailto(emailAddress);
-  const githubUrl = safeExternalUrl(contact?.github || 'https://github.com/Songbreezegit');
+  const githubUrl = safeExternalUrl(contact.github || CONTACT_DATA.github);
 
   const socials: {
     label: string;
     user: string | undefined;
-    href: string;
-    platform: 'github' | 'bilibili' | 'xiaohongshu' | 'douyin';
+    href: string | undefined;
+    platform: SocialPlatform;
   }[] = [
-    { label: 'GitHub', user: contact?.githubUser || 'Songbreezegit', href: contact?.github || 'https://github.com/Songbreezegit', platform: 'github' },
-    { label: 'Bilibili', user: CONTACT_DATA.bilibiliUser, href: contact?.bilibili || CONTACT_DATA.bilibili, platform: 'bilibili' },
+    { label: 'GitHub', user: contact.githubUser || CONTACT_DATA.githubUser, href: githubUrl, platform: 'github' },
+    { label: 'Bilibili', user: CONTACT_DATA.bilibiliUser, href: contact.bilibili || CONTACT_DATA.bilibili, platform: 'bilibili' },
     { label: '小红书', ...SOCIAL_PROFILES.xiaohongshu, platform: 'xiaohongshu' },
     { label: '抖音', ...SOCIAL_PROFILES.douyin, platform: 'douyin' },
+    { label: 'YouTube', user: contact.youtubeUser, href: contact.youtube, platform: 'youtube' },
+    { label: 'X', user: contact.xUser, href: contact.x, platform: 'x' },
+    { label: 'Instagram', user: contact.instagramUser, href: contact.instagram, platform: 'instagram' },
+    { label: 'TikTok', user: contact.tiktokUser, href: contact.tiktok, platform: 'tiktok' },
   ];
 
   const [copy, setCopy] = useState('');
@@ -41,10 +44,6 @@ export function ContactSection(props: SiteSettingsProps) {
       setCopy(t('contact.copyFailed'));
     }
   };
-
-  const statusText = language === 'zh'
-    ? localizeLegacyDefault(contact?.status, language, t, 'contact.statusDefault')
-    : t('contact.statusDefault');
 
   return (
     <section id="contact" className="section contact-section">
@@ -90,7 +89,7 @@ export function ContactSection(props: SiteSettingsProps) {
               <div className="email-card-body">
                 <span className="small-label">{t('contact.dropLine')}</span>
                 <div className="email-inline">
-                  <a href={safeMailto(emailAddress)}>{emailAddress}</a>
+                  <a href={emailUrl}>{emailAddress}</a>
                   <button
                     type="button"
                     className="email-copy-btn"
@@ -108,29 +107,26 @@ export function ContactSection(props: SiteSettingsProps) {
             </div>
 
             <div className="socials">
-              {socials
-                .filter((s) => safeExternalUrl(s.href))
-                .map((s) => (
+              {socials.map((s) => {
+                const href = safeExternalUrl(s.href);
+                return href && (
                   <a
-                    key={s.label}
-                    href={safeExternalUrl(s.href)}
+                    key={s.platform}
+                    href={href}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="social-link"
                   >
                     <SocialIconTile platform={s.platform} />
                     <span>
                       <strong>{s.label}</strong>
-                      <small>{s.user}</small>
+                      {s.user && <small>{s.user}</small>}
                     </span>
                     <ArrowUpRight size={16} />
                   </a>
-                ))}
+                );
+              })}
             </div>
-
-            <p className="contact-signoff-line">
-              <strong>{t('contact.signoff')}</strong> · <span>{statusText}</span>
-            </p>
           </ScrollReveal>
         </div>
       </div>

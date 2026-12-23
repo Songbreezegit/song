@@ -68,6 +68,12 @@ export interface SiteSettingsRecord {
     githubUser?: string;
     xUser?: string;
     bilibiliUser?: string;
+    youtube?: string;
+    youtubeUser?: string;
+    instagram?: string;
+    instagramUser?: string;
+    tiktok?: string;
+    tiktokUser?: string;
     status?: string;
   };
   about: {

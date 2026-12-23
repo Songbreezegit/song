@@ -206,8 +206,6 @@
 .social-link:hover{border-bottom-color:var(--accent)}
 .social-link:hover .social-icon-tile{background:var(--accent);color:#fff}
 .social-link:hover>svg{color:var(--accent)}
-.contact-signoff-line{margin-top:24px;font-size:13px;color:var(--muted)}
-.contact-signoff-line strong{color:var(--ink)}
 
 /* Open hairline Footer */
 .footer-inner{
@@ -278,7 +276,8 @@
   .work-source{display:none}
   .work-more{margin-left:0}
 }
-@media(max-width:380px){.socials{grid-template-columns:1fr}.email-inline a{font-size:12px}}
+@media(max-width:380px){.email-inline a{font-size:12px}}
+@media(max-width:349px){.socials{grid-template-columns:1fr}}
 
 /* Detail Modal: only .detail-body may scroll; dialog and shell stay strictly clipped. */
 .detail-dialog{position:fixed;inset:0;margin:auto;width:min(780px,calc(100% - 40px));height:min(88svh,calc(100% - 32px));max-height:88svh;padding:0;border:1px solid var(--card-border);border-radius:28px;background:var(--surface-white);color:var(--ink);overflow:clip;box-shadow:0 32px 72px -24px rgb(16 16 28 / .42)}
