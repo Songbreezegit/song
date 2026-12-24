@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { FlyingProp, SketchIllustration } from '../SketchIllustration';
 import { CTAButton } from '../CTAButton';
 import { SiteSettingsState, type SiteSettingsProps } from '../SiteSettingsState';
@@ -36,6 +37,7 @@ export function HeroSection(props: SiteSettingsProps) {
   const { language, t } = useI18n();
   const [pets, setPets] = useState(0);
   const [launches, setLaunches] = useState(0);
+  const greeting = t('home.hero.eyebrow');
 
   const introText =
     language === 'zh'
@@ -56,10 +58,14 @@ export function HeroSection(props: SiteSettingsProps) {
       <div className="container studio-hero-stage">
         <div className="hero-copy">
           <div className="hero-badge-row">
-            <span className="eyebrow studio-eyebrow-line">
+            <Link
+              to="/admin/login"
+              className="eyebrow studio-eyebrow-line"
+              aria-label={`${greeting} · ${t('common.nav.adminLogin')}`}
+            >
               <i className="studio-pulse-dot" aria-hidden="true" />
-              {t('home.hero.eyebrow')}
-            </span>
+              {greeting}
+            </Link>
           </div>
           <h1>
             <span className="hero-name">

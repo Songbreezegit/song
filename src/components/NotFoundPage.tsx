@@ -65,11 +65,6 @@ export function NotFoundPage() {
             <span>{t('common.copyright', { year: new Date().getFullYear() })}</span>
             <FooterRegistration />
           </div>
-          <div className="footer-actions">
-            <Link to="/admin/login" className="footer-admin-link">
-              {t('common.nav.adminLogin')}
-            </Link>
-          </div>
         </div>
       </footer>
     </div>

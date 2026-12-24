@@ -48,7 +48,9 @@
 }
 .hero-badge-row{margin-bottom:22px}
 .studio-eyebrow-line{
-  display:inline-flex;align-items:center;gap:10px;margin-bottom:0;
+  display:inline-flex;align-items:center;gap:10px;
+  /* Expand the touch target without moving the greeting or heading. */
+  padding:12px 8px;margin:-12px -8px;border-radius:8px;
   font-size:13.5px;font-weight:650;color:var(--muted);letter-spacing:.015em;
 }
 .studio-pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
