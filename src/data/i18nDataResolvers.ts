@@ -1,9 +1,26 @@
 import type { SupportedLanguage } from '../i18n/types';
 import type { Project, Article } from './portfolioData';
+import { getProjectRelease } from './projectReleases';
 import { PROJECT_TRANSLATIONS } from './projectTranslations';
 
 export function resolveProject(project: Project, lang: SupportedLanguage): Project {
-  if (lang === 'zh') return project;
+  if (lang === 'zh') {
+    const release = getProjectRelease(project);
+    if (!release) return project;
+
+    // 后台中文介绍仍有首发版本号，只更新原有发行句，保留其余编辑内容。
+    return {
+      ...project,
+      description: project.description.replace(
+        '礼账 v1.0.0 已正式公开发行。',
+        `礼账 v${release.versionName} 已正式公开发行。`,
+      ),
+      overview: project.overview.replace(
+        '礼账 v1.0.0（25）已正式公开发行，适用于 Android 8.0 及以上。',
+        `礼账 v${release.versionName}（${release.versionCode}）已正式公开发行，适用于 Android ${release.minAndroidVersion} 及以上。`,
+      ),
+    };
+  }
 
   const translation = PROJECT_TRANSLATIONS[project.slug] || PROJECT_TRANSLATIONS[project.id];
   if (!translation) return project;
