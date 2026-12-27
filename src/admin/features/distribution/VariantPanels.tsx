@@ -4,6 +4,7 @@ import { safeImageUrl } from '../../../lib/safeUrl';
 import type { MediaItem } from '../../../services/mediaService';
 import { distributionAspectRatios, type DistributionMediaKind, type DistributionRuleIssue, type DistributionSourceReviewAction, type DistributionVariantField, type DistributionVariantInput, type DistributionVariantMedia, type DistributionVariantRecord } from '../../../types/distribution';
 import { DistributionMediaPicker } from './DistributionMediaPicker';
+import { AdminMotionGroup } from '../../components/AdminMotionGroup';
 import { contentTypeLabels } from './distributionForm';
 import type { DistributionPlatformProfile } from './platforms/registry';
 import type { VariantCopyPart } from './variantExport';
@@ -24,14 +25,14 @@ export function VariantTags({ tags, onChange }: { tags: string[]; onChange: (tag
   return <div className="admin-form-field">
     <label className="admin-label" htmlFor="variant-tag">标签</label>
     <p className="admin-label-desc" id="variant-tag-help">回车添加标签（{tags.length}/20）</p>
-    <div className="distribution-tags">
+    <AdminMotionGroup className="distribution-tags" focusTarget="#variant-tag">
       {tags.map(tag => <span className="admin-tag-pill" key={tag}>#{tag}<button type="button" className="admin-tag-remove"
         aria-label={`移除标签 ${tag}`} onClick={() => onChange(tags.filter(current => current !== tag))}><X size={12} /></button></span>)}
-    </div>
+    </AdminMotionGroup>
     <div className="variant-inline">
       <input id="variant-tag" className="admin-input" aria-describedby="variant-tag-help" value={value} maxLength={100}
         onChange={event => { setValue(event.target.value); setError(''); }}
-        onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); add(); } }} />
+        onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); add(); } }} />
       <button type="button" className="admin-btn admin-btn-secondary" onClick={add} disabled={!value.trim()}><Plus size={14} />添加标签</button>
     </div>
     {error && <p className="admin-label-desc" role="alert">{error}</p>}
@@ -47,7 +48,7 @@ export function VariantMediaPanel({ media, items, kinds, ratios, onChange }: {
   return <section className="admin-card variant-media-card">
     <div className="admin-card-header"><h2 className="admin-card-title">平台稿素材</h2><span className="variant-counter">{media.length} / 20</span></div>
     {!!ratios.length && <p className="admin-label-desc">参考比例 {ratios.join('、')}</p>}
-    {!!media.length && <ol className="variant-media-order">
+    <AdminMotionGroup as="ol" className="variant-media-order">
       {media.map((item, index) => {
         const asset = items.find(row => row.id === item.media_id);
         const name = asset?.name ?? '素材不可用';
@@ -82,7 +83,7 @@ export function VariantMediaPanel({ media, items, kinds, ratios, onChange }: {
           {(item.aspect_ratio_hint || item.processing_notes) && <p className="admin-label-desc">仍需处理 · 当前引用原始文件</p>}
         </li>;
       })}
-    </ol>}
+    </AdminMotionGroup>
     <details className="variant-details">
       <summary>从媒体库增删素材</summary>
       <DistributionMediaPicker items={items} selected={media.map(item => item.media_id)} onChange={ids => onChange(replaceVariantSelection(media, ids))} />
@@ -133,8 +134,8 @@ export function VariantPreview({ saved, draft, profile, accountName, items, disa
       <div className="variant-meta"><span>{profile.name}</span><span>{accountName}</span><span>{contentTypeLabels[draft.content_type]}</span></div>
       <h3>{draft.title || '标题预览'}</h3>
       <p className="variant-preview-body">{draft.body || '尚未填写正文。'}</p>
-      {!!draft.tags.length && <div className="distribution-tags">{draft.tags.map(tag => <span className="admin-tag-pill" key={tag}>#{tag}</span>)}</div>}
-      {!!draft.media.length && <ol className="variant-preview-media" aria-label="预览素材顺序">
+      <AdminMotionGroup className="distribution-tags">{draft.tags.map(tag => <span className="admin-tag-pill" key={tag}>#{tag}</span>)}</AdminMotionGroup>
+      <AdminMotionGroup as="ol" className="variant-preview-media" aria-label="预览素材顺序">
         {draft.media.map((media, index) => {
           const asset = items.find(item => item.id === media.media_id);
           const url = asset?.mime_type?.startsWith('video/') ? undefined : safeImageUrl(asset?.url);
@@ -143,7 +144,7 @@ export function VariantPreview({ saved, draft, profile, accountName, items, disa
             <span>{index + 1}. {asset?.name ?? '素材不可用'}{media.is_cover && ' · 封面'}</span>
           </li>;
         })}
-      </ol>}
+      </AdminMotionGroup>
     </article>
     <p className="admin-label-desc">复制和导出使用已保存的 v{saved.version}</p>
     <div className="variant-export-actions">

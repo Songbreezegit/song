@@ -1,23 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { validateProjectInput } from '../lib/contentValidation';
-import { PROJECTS, type Project } from '../data/portfolioData';
-import {
-  type ProjectRecord,
-  type ContentStatus,
-  projectRecordToUiModel,
-} from '../types/database';
-
-export async function fetchPublishedProjects(): Promise<Project[]> {
-  if (!isSupabaseConfigured) {
-    return PROJECTS;
-  }
-
-  const { data, error } = await supabase
-    .from('projects').select('*').eq('status', 'published')
-    .order('sort_order', { ascending: true }).order('created_at', { ascending: false });
-  if (error) throw error;
-  return ((data || []) as ProjectRecord[]).map(projectRecordToUiModel);
-}
+import type { ProjectRecord, ContentStatus } from '../types/database';
 
 export async function fetchAllProjects(): Promise<ProjectRecord[]> {
   if (!isSupabaseConfigured) {

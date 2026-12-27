@@ -29,6 +29,7 @@ export function ProjectCard({
     <article className={`project-card ${variant}`}>
       <button
         className="project-link"
+        aria-haspopup="dialog"
         onClick={() => onSelect(project)}
         aria-label={t('work.viewAria', { title: project.title })}
       >
@@ -41,19 +42,19 @@ export function ProjectCard({
           }}
         >
           <div className="project-tilt">
-            <ProjectCover src={project.coverImage} alt={project.title} />
+            <ProjectCover src={project.coverImage} alt={project.title} defer />
           </div>
         </div>
         <div className="project-copy">
           <div className="project-meta-row">
-            <span className="studio-meta-pill">{project.categoryLabel}</span>
+            <h3>
+              <span>{project.title}</span>
+            </h3>
+            {project.categoryLabel && <span className="studio-meta-pill">{project.categoryLabel}</span>}
             <span className="studio-circle-arrow" aria-hidden="true">
               <ArrowUpRight size={18} />
             </span>
           </div>
-          <h3>
-            <span>{project.title}</span>
-          </h3>
           <p>{project.description}</p>
         </div>
       </button>

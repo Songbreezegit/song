@@ -1,23 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { validateArticleInput } from '../lib/contentValidation';
-import { ARTICLES, type Article } from '../data/portfolioData';
-import {
-  type ArticleRecord,
-  type ContentStatus,
-  articleRecordToUiModel,
-} from '../types/database';
-
-export async function fetchPublishedArticles(): Promise<Article[]> {
-  if (!isSupabaseConfigured) {
-    return ARTICLES;
-  }
-
-  const { data, error } = await supabase
-    .from('articles').select('*').eq('status', 'published')
-    .order('sort_order', { ascending: true }).order('created_at', { ascending: false });
-  if (error) throw error;
-  return ((data || []) as ArticleRecord[]).map(articleRecordToUiModel);
-}
+import type { ArticleRecord, ContentStatus } from '../types/database';
 
 export async function fetchAllArticles(): Promise<ArticleRecord[]> {
   if (!isSupabaseConfigured) {

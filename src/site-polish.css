@@ -9,7 +9,15 @@
   :root { --site-gutter: 22px; --site-container-width: calc(100% - 2 * var(--site-gutter)); }
 }
 @media (max-width: 600px) {
-  :root { --site-gutter: 14px; }
+  :root { --site-gutter: clamp(14px, 4.6vw, 22px); }
+  .site-header .header-inner { width: calc(100% - 28px); }
+}
+@media (max-width: 375px) {
+  .socials { column-gap: 8px; }
+  .social-link { gap: 6px; }
 }
 .note-row p { max-width: 62ch; }
 .note-featured p, .about-bio-text { max-width: 56ch; }
+/* Chinese body copy is set in full-width characters. A digit-based measure
+   can leave the last word on a line of its own after the locale changes. */
+:is(.section-intro, .about-bio-text):lang(zh) { max-width: 36em; text-wrap: balance; }

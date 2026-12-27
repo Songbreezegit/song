@@ -15,7 +15,8 @@ export function ScrollReveal({ children, className = '', delayMs = 0 }: {
       className={`reveal ${motionClass[phase]} ${className}`}
       data-reveal-edge={edge}
       onTransitionEnd={event => {
-        if (event.target === event.currentTarget && event.propertyName === 'filter' && phase === 'visible') {
+        if (edge && event.target === event.currentTarget && phase === 'visible' &&
+          (event.propertyName === 'filter' || event.propertyName === 'opacity')) {
           clearEdge();
         }
       }}

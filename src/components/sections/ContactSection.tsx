@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, Copy, Check } from 'lucide-react';
 import { SiteSettingsState, type SiteSettingsProps } from '../SiteSettingsState';
 import { SketchIllustration } from '../SketchIllustration';
@@ -33,15 +33,19 @@ export function ContactSection(props: SiteSettingsProps) {
     { label: 'TikTok', user: contact.tiktokUser, href: contact.tiktok, platform: 'tiktok' },
   ];
 
-  const [copy, setCopy] = useState('');
-  const isCopied = copy === t('contact.emailCopied');
+  const [copy, setCopy] = useState<{ ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!copy) return;
+    const reset = window.setTimeout(() => setCopy(null), copy.ok ? 1800 : 4000);
+    return () => clearTimeout(reset);
+  }, [copy]);
 
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(emailAddress);
-      setCopy(t('contact.emailCopied'));
+      setCopy({ ok: true });
     } catch {
-      setCopy(t('contact.copyFailed'));
+      setCopy({ ok: false });
     }
   };
 
@@ -70,10 +74,12 @@ export function ContactSection(props: SiteSettingsProps) {
               <p className="eyebrow">{t('contact.eyebrow')}</p>
             </div>
             <h2>
-              {t('contact.titleMain')}
+              {t('contact.titleMain')}<br className="contact-break" />
               <span className="sage-text">{t('contact.titleSub1')}</span>
               {t('contact.titleSub2')}
             </h2>
+          </ScrollReveal>
+          <ScrollReveal className="contact-channels" delayMs={95}>
             <p className="section-intro">{t('contact.intro')}</p>
             <div className="cta-row">
               {emailUrl && <CTAButton href={emailUrl}>{t('contact.ctaEmail')}</CTAButton>}
@@ -93,15 +99,16 @@ export function ContactSection(props: SiteSettingsProps) {
                   <button
                     type="button"
                     className="email-copy-btn"
+                    data-copied={Boolean(copy?.ok)}
                     onClick={copyEmail}
                     aria-label={t('contact.copyEmailAria')}
                   >
-                    {isCopied ? <Check size={15} /> : <Copy size={15} />}
-                    <span>{isCopied ? t('common.actions.copied') : t('common.actions.copy')}</span>
+                    <span aria-hidden="true"><Copy size={15} />{t('common.actions.copy')}</span>
+                    <span aria-hidden="true"><Check size={15} />{t('common.actions.copied')}</span>
                   </button>
                 </div>
-                <span className="copy-status" role="status">
-                  {copy}
+                <span className={copy && !copy.ok ? 'copy-status' : 'sr-only'} role="status">
+                  {copy && (copy.ok ? t('contact.emailCopied') : t('contact.copyFailed'))}
                 </span>
               </div>
             </div>

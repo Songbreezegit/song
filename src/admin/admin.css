@@ -141,6 +141,16 @@
 .admin-card-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .admin-card-title { font-size: 17px; font-weight: 650; margin: 0; }
 .admin-card-description { font-size: 12px; color: var(--admin-text-secondary); margin: 5px 0 0; }
+.admin-confirm-dialog {
+  --pop-size: .84;
+  width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+  margin: auto; color: var(--admin-text-primary); overflow-wrap: anywhere;
+  box-shadow: 0 24px 64px -20px rgb(16 16 28 / .48);
+}
+.admin-confirm-dialog .admin-card-title { font-size: 19px; line-height: 1.4; }
+.admin-confirm-dialog .admin-card-description { margin-top: 10px; font-size: 14px; line-height: 1.65; }
+.admin-confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.admin-confirm-actions .admin-btn { min-width: 76px; min-height: 44px; }
 .admin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 15px; font-size: 14px !important; line-height: 1.6; font-weight: 550 !important; border-radius: 999px; border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: background .15s ease; white-space: nowrap; }
 .admin-btn:disabled { opacity: .5; cursor: not-allowed; }
 .admin-btn-primary { background: var(--admin-primary); color: var(--admin-primary-ink); }
@@ -355,7 +365,16 @@
   .admin-collection-toolbar, .admin-collection-filters { flex-wrap: wrap; }
 }
 @media (max-width: 900px) {
-  .admin-sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 45; background: var(--admin-overlay); border: 0; cursor: pointer; }
+  body:has(.admin-sidebar.open) { overflow: hidden; }
+  .admin-sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 45; background: transparent; border: 0; cursor: pointer;
+    visibility: hidden; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
+    transition: background-color 205ms ease, backdrop-filter 205ms ease-in-out, visibility 0s 205ms;
+  }
+  .admin-sidebar-backdrop.open {
+    background-color: var(--admin-overlay); visibility: visible; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    transition: background-color 240ms ease-out, backdrop-filter 280ms var(--ease);
+  }
   .mobile-menu-toggle { display: inline-flex; }
 }
 @media (max-width: 700px) {
@@ -429,8 +448,8 @@
   .admin-media-library .admin-media-grid { padding: 0 16px 16px; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-media-thumb { height: 116px; }
 }
-.admin-about-list, .admin-editor-main .admin-section-block > fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.admin-about-list > legend, .admin-section-block > fieldset > legend { padding: 0 0 12px; color: var(--admin-text-primary); font-size: 13px; font-weight: 600; }
+.admin-about-list, .admin-editor-main .admin-section-block > .admin-motion-flow > fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-about-list > legend, .admin-section-block > .admin-motion-flow > fieldset > legend { padding: 0 0 12px; color: var(--admin-text-primary); font-size: 13px; font-weight: 600; }
 .admin-section-block fieldset input { max-width: 100%; }
 
 /* Collections and filters */
@@ -456,6 +475,25 @@
 .admin-section-block { border-radius: 16px; }
 .admin-editor-aside, .admin-media-detail { top: 24px; }
 .admin-editor-tag-list:empty { display: none; }
+.admin-motion-flow { display: contents; }
+.admin-motion-exit {
+  position: fixed; z-index: 3; pointer-events: none; contain: strict;
+  background: color-mix(in srgb, var(--admin-surface-subtle) 65%, transparent);
+  box-shadow: inset 0 0 0 1px var(--admin-border);
+}
+@media (prefers-reduced-motion: reduce) { .admin-motion-exit { display: none; } }
+.admin-editor-tag-list .admin-tag-pill { max-width: 100%; overflow-wrap: anywhere; }
+.admin-editor-tag-list .admin-tag-remove, .distribution-tags .admin-tag-remove {
+  flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border-radius: 50%; font-size: 16px; line-height: 1;
+}
+.admin-tag-remove:is(:hover, :focus-visible) { background: var(--admin-danger-soft); color: var(--admin-danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-collection-card :is(.admin-media-grid, .admin-content-table-container, .distribution-account-grid, .admin-empty-state) {
+    animation: admin-collection-in 180ms cubic-bezier(.2,.8,.2,1);
+  }
+}
+@keyframes admin-collection-in { from { opacity: 0; translate: 0 5px; } }
 .admin-content-reading { display: inline-flex; align-items: center; gap: 4px; }
 :root.theme-transitioning .admin-theme-root * { transition-property: none !important; }
 .admin-analytics-trend .admin-card-header { flex-wrap: wrap; gap: 12px; }
@@ -531,8 +569,13 @@
   .admin-topbar .admin-account-actions, .admin-calendar-link { display: none; }
   .admin-sidebar .admin-account-actions { display: flex; }
   .admin-sidebar .admin-nav-item[aria-current]::after { display: none; }
-  .admin-sidebar { display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 60; width: min(300px, 90vw); height: 100dvh; max-height: none; padding: 24px 18px; background: var(--admin-surface); overflow-y: auto; transition: transform .2s ease; transform: translateX(-110%); visibility: hidden; }
-  .admin-sidebar.open { transform: translateX(0); visibility: visible; }
+  .admin-sidebar {
+    display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 60;
+    width: min(300px, 90vw); height: 100dvh; max-height: none; padding: 24px 18px; background: var(--admin-surface);
+    overflow-y: auto; overscroll-behavior: contain; visibility: hidden; transform: translateX(-101%);
+    transition: transform 205ms cubic-bezier(.45,0,.74,.38), visibility 0s 205ms;
+  }
+  .admin-sidebar.open { transform: none; visibility: visible; transition: transform 315ms var(--ease); }
   .admin-sidebar-brand { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 6px 24px; }
   .admin-nav, .admin-account-actions { flex-direction: column; gap: 4px; }
   .admin-account-actions { padding-top: 14px; margin-top: auto; border-top: 1px solid var(--admin-border); }

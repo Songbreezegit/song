@@ -8,6 +8,11 @@ import { StudioOrb } from '../PublicVectors';
 import { NoteCard } from '../NoteCard';
 import { ScrollReveal } from '../ScrollReveal';
 import { useI18n } from '../../i18n/useI18n';
+import { useArchivePresence } from '../../hooks/useArchivePresence';
+import { useNoteSwap } from '../notesMotion';
+import './NotesSection.css';
+
+const previewCount = 4;
 
 export function NotesSection({
   onSelectArticle,
@@ -19,14 +24,27 @@ export function NotesSection({
   onSelectArticle: (a: Article) => void;
   articles: Article[];
 } & Omit<DataStateProps, 'empty'>) {
-  const [expanded, setExpanded] = useState(false);
   const { language, t } = useI18n();
+  const count = loading || error ? 0 : articles.length;
+  const { archiveRef, expanded, mounted, toggle } = useArchivePresence(count > previewCount);
+  const preview = useMemo(() => articles.slice(0, previewCount).map(a => resolveArticle(a, language)), [articles, language]);
+  const [featuredArticle, ...stackArticles] = count ? preview : [];
+  const archive = useMemo(() => mounted
+    ? articles.slice(previewCount).map(a => resolveArticle(a, language))
+    : [], [mounted, articles, language]);
 
   const allLabel = t('notes.allCategory');
-  const [filter, setFilter] = useState('ALL');
+  const categories = useMemo(() => [null, ...new Set(archive.map(a => a.category))], [archive]);
+  // Update the selected chip immediately, then change rows once the old set fades.
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const active = categories.includes(selected) ? selected : null;
+  const current = categories.includes(filter) ? filter : null;
+  const { ref: listRef, swap } = useNoteSwap(current);
+  const rows = current === null ? archive : archive.filter(a => a.category === current);
 
-  function selectFilter(button: HTMLButtonElement, next: string) {
-    if (filter === next) return;
+  function selectFilter(button: HTMLButtonElement, next: string | null) {
+    if (active === next) return;
     const previous = button.parentElement?.querySelector('[aria-pressed="true"]');
     if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const from = previous.getBoundingClientRect();
@@ -37,22 +55,10 @@ export function NotesSection({
         ? `translateX(${offset}px) scaleX(${from.width / to.width})`
         : 'translateY(5px) scale(.9)');
     }
-    setFilter(next);
+    setSelected(next);
+    const direction = categories.indexOf(next) > categories.indexOf(active) ? 1 : -1;
+    swap(next, direction * 8, () => setFilter(next));
   }
-
-  const resolvedArticles = useMemo(() => {
-    return articles.map((a) => resolveArticle(a, language));
-  }, [articles, language]);
-
-  const dataList = loading || error ? [] : resolvedArticles;
-  const rawCategories = [...new Set(dataList.map((a) => a.category))];
-  const categories = [allLabel, ...rawCategories];
-
-  const featuredArticle = dataList[0];
-  const stackArticles = dataList.slice(1, 4);
-  const archive = dataList
-    .slice(4)
-    .filter((a) => filter === 'ALL' || filter === allLabel || a.category === filter);
 
   return (
     <section id="notes" className="section notes-section">
@@ -94,58 +100,60 @@ export function NotesSection({
           emptyMessage={t('notes.emptyMessage')}
         />
 
-        <div className="notes-grid">
-          {featuredArticle && (
+        {featuredArticle && (
+          <div className="notes-grid">
             <ScrollReveal className="notes-featured-slot">
               <NoteCard article={featuredArticle} onSelect={onSelectArticle} featured />
             </ScrollReveal>
-          )}
-          <div className="note-stack">
-            {stackArticles.map((a, i) => (
-              <ScrollReveal key={a.id} delayMs={i * 55}>
-                <NoteCard article={a} onSelect={onSelectArticle} />
-              </ScrollReveal>
-            ))}
+            {stackArticles.length > 0 && (
+              <div className="note-stack">
+                {stackArticles.map((a, i) => (
+                  <ScrollReveal key={a.id} delayMs={i * 55}>
+                    <NoteCard article={a} onSelect={onSelectArticle} />
+                  </ScrollReveal>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
-        <div className="notes-bottom">
-          {dataList.length > 4 && (
+        {count > previewCount && (
+          <div className="notes-bottom">
             <button
               className="studio-pill-btn text-link"
               aria-expanded={expanded}
               aria-controls="notes-archive"
-              onClick={() => setExpanded(!expanded)}
+              onClick={() => {
+                if (!expanded) setFilter(selected);
+                toggle();
+              }}
             >
-              {expanded ? t('notes.collapse') : t('notes.browseAll', { count: dataList.length })}
+              {expanded ? t('notes.collapse') : t('notes.browseAll', { count })}
               <ArrowRight size={17} />
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
-        <div id="notes-archive" hidden={!expanded || dataList.length <= 4} inert={!expanded}>
-          <div className="note-filters" aria-label={t('notes.filterAria')}>
-            {categories.map((c) => {
-              const isAll = c === allLabel;
-              const isSelected = isAll ? filter === 'ALL' || filter === allLabel : filter === c;
-              return (
-                <button
-                  key={c}
-                  aria-pressed={isSelected}
-                  onClick={event => selectFilter(event.currentTarget, isAll ? 'ALL' : c)}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
-          <div className="note-archive-list" key={filter}>
-            {archive.length ? (
-              archive.map((a) => <NoteCard key={a.id} article={a} onSelect={onSelectArticle} />)
-            ) : (
-              <p className="empty-notes">{t('notes.emptyCategory')}</p>
+        <div id="notes-archive" ref={archiveRef} hidden={!expanded} inert={!expanded}>
+          {mounted && <>
+            {categories.length > 2 && (
+              <div className="note-filters" role="group" aria-label={t('notes.filterAria')}>
+                {categories.map(category => (
+                  <button
+                    key={category === null ? 'all' : `category-${category}`}
+                    aria-pressed={category === active}
+                    aria-controls="note-results"
+                    onClick={event => selectFilter(event.currentTarget, category)}
+                  >
+                    {category ?? allLabel}
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
+            <div ref={listRef} id="note-results" className="note-archive-list" aria-busy={active !== current}>
+              {rows.map(a => <NoteCard key={a.id} article={a} onSelect={onSelectArticle} />)}
+            </div>
+          </>}
         </div>
       </div>
     </section>

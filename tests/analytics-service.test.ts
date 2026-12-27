@@ -5,7 +5,11 @@ vi.mock('../src/lib/supabase', () => ({
   get isSupabaseConfigured() { return backend.configured; },
   supabase: { rpc: backend.rpc },
 }));
-import { fetchAdminAnalytics, recordAnalyticsEvent, type AnalyticsEvent } from '../src/services/analyticsService';
+vi.mock('../src/lib/publicDatabase', () => ({
+  get publicDatabase() { return backend.configured ? { rpc: backend.rpc } : null; },
+}));
+import { fetchAdminAnalytics } from '../src/services/analyticsService';
+import { recordAnalyticsEvent, type AnalyticsEvent } from '../src/services/publicAnalytics';
 import { createPublicAnalyticsTracker } from '../src/hooks/usePublicAnalytics';
 
 const event: AnalyticsEvent = { eventId: '10000000-0000-4000-8000-000000000001', eventType: 'article_click', contentId: 'legacy-text-id' };

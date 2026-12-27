@@ -1,6 +1,6 @@
 import type { SiteSettingsRecord } from '../../../types/database';
 import { CONTACT_PROFILE_DEFAULTS } from '../../../data/portfolioData';
-import { normalizeSiteSettings } from '../../../services/siteService';
+import { normalizeSiteSettings } from '../../../lib/siteSettings';
 
 export type SiteSettingsDraft = Omit<SiteSettingsRecord, 'id' | 'updated_at'>;
 

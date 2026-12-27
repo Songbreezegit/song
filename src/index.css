@@ -1,5 +1,13 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* One same-origin, variable Latin face. CJK text uses the platform faces below. */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
 :root {
  /* Unified SONG ISLE Studio Bento design language (cool silver/porcelain + coral-orange & rose-pink; zero green/purple). */
  --bg-page-base:#eaeaee; --bg-home:var(--bg-page-base);
@@ -27,6 +35,7 @@
  --sage:var(--accent); --soft-green:var(--accent-soft); --soft-blue:var(--surface-subtle);
  --scrollbar-thumb:#c4c4d0; --scrollbar-track:transparent;
  --radius-card:30px; --radius-hero:34px; --radius-inner:20px; --radius-sm:14px;
+ --font-zh:"PingFang SC","Microsoft YaHei",sans-serif;
  --font-sans:"Plus Jakarta Sans","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
  --ease:cubic-bezier(.22,1,.36,1); --fast:190ms; --normal:280ms; --slow:460ms;
  font-family:var(--font-sans); color:var(--ink); background:var(--paper); font-synthesis:none;
@@ -43,6 +52,8 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}
 :is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:999px;border:2px solid transparent;background-clip:content-box}
 :is(.site,.not-found-page,.detail-dialog) *::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--accent) 55%,var(--scrollbar-thumb));background-clip:content-box}
 body{margin:0;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+/* Chinese prose can lay out once, independently of the Latin font for names and labels. */
+:lang(zh):is(.hero-copy,.section-intro,.about-bio-text,.site-header nav){font-family:var(--font-zh)}
 button,a{-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;color:inherit}
 a{color:inherit;text-decoration:none}
@@ -87,9 +98,9 @@ p{line-height:1.75}
 .studio-aurora.is-rose{bottom:-20vh;right:-10vw;width:min(68vw,900px);height:min(68vw,900px);background:radial-gradient(closest-side,var(--aurora-rose),transparent 100%)}
 .studio-dot-wave{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 /* Use original wordmark alpha shape in both public themes with a coral dot echoing the studio dial. */
-:is(.site,.not-found-page) .brand,.site .loader-mark{position:relative;display:inline-block}
-:is(.site,.not-found-page) .brand img,.site .loader-mark>img:first-child{opacity:0}
-:is(.site,.not-found-page) .brand::before,.site .loader-mark::before{
+:is(.site,.not-found-page) .brand{position:relative;display:inline-block}
+:is(.site,.not-found-page) .brand img{opacity:0}
+:is(.site,.not-found-page) .brand::before{
  content:"";position:absolute;top:0;left:0;width:100%;aspect-ratio:700 / 158;pointer-events:none;
  background:linear-gradient(90deg,var(--ink) 55%,var(--accent) 55%,var(--accent) 61%,var(--ink) 61%);
  mask:url('/assets/home/home-logo-wordmark.webp') center / contain no-repeat;

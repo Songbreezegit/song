@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 type Phase = 'hidden' | 'visible' | 'leaving';
 
 const ENTER = 0.08;
-const LEAVE = 0.44;
-const REARM = 0.56;
+const LEAVE = 0.30;
+const REARM = 0.48;
 
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null);
@@ -54,7 +54,7 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>() {
       window.clearTimeout(idle);
       idle = window.setTimeout(() => {
         setPhase(current => current === 'leaving' ? 'visible' : current);
-      }, 200);
+      }, 125);
     };
     settle();
     window.addEventListener('scroll', settle, { passive: true });

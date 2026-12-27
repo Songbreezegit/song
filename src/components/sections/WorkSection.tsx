@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useArchivePresence } from '../../hooks/useArchivePresence';
 import { ArrowRight } from 'lucide-react';
 import { DataState, type DataStateProps } from '../DataState';
 import { type Project, resolveProject } from '../../data/portfolioData';
@@ -21,7 +22,6 @@ export function WorkSection({
   onSelectProject: (p: Project) => void;
   projects: Project[];
 } & Omit<DataStateProps, 'empty'>) {
-  const [expanded, setExpanded] = useState(false);
   const { language, t } = useI18n();
 
   const resolvedProjects = useMemo(() => {
@@ -32,6 +32,7 @@ export function WorkSection({
   const matched = dataList.filter((p) => selectedIds.includes(p.id) || p.featured).slice(0, 4);
   const selected = matched.length > 0 ? matched : dataList.slice(0, 4);
   const other = dataList.filter((p) => !selected.some((s) => s.id === p.id));
+  const { expanded, mounted, toggle, archiveRef } = useArchivePresence(other.length > 0);
 
   const dividerText = language === 'zh'
     ? '更多在路上'
@@ -80,7 +81,7 @@ export function WorkSection({
 
         <div className="project-grid">
           {selected.map((p, i) => (
-            <ScrollReveal key={p.id} className={`project-slot slot-${i}`} delayMs={(i % 2) * 55}>
+            <ScrollReveal key={p.id} className="project-slot" delayMs={(i % 2) * 55}>
               <ProjectCard
                 project={p}
                 onSelect={onSelectProject}
@@ -98,7 +99,7 @@ export function WorkSection({
                 className="studio-pill-btn text-link"
                 aria-expanded={expanded}
                 aria-controls="more-projects"
-                onClick={() => setExpanded(!expanded)}
+                onClick={toggle}
               >
                 {expanded ? t('work.collapse') : t('work.moreCount', { count: other.length })}
                 <ArrowRight size={17} />
@@ -107,8 +108,8 @@ export function WorkSection({
           </div>
         )}
 
-        <div id="more-projects" hidden={!expanded || !other.length} inert={!expanded} className="project-archive">
-          {other.map((p) => (
+        <div ref={archiveRef} id="more-projects" hidden={!expanded} inert={!expanded} className="project-archive">
+          {mounted && other.map((p) => (
             <ProjectCard
               key={p.id}
               project={p}

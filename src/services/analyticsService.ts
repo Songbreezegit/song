@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isMissingAnalytics } from './publicAnalytics';
 import type { ContentStatus } from '../types/database';
 
 export interface AnalyticsContentItem {
@@ -36,15 +37,7 @@ export type AdminAnalyticsData = EnabledAdminAnalytics | {
   enabled: false;
   reason: 'not_configured' | 'migration_required';
 };
-export interface AnalyticsEvent {
-  eventId: string;
-  eventType: 'page_view' | 'article_click' | 'project_click';
-  contentId: string | null;
-}
 
-function isMissingAnalytics(error: { code?: string }): boolean {
-  return error.code === 'PGRST202' || error.code === '42883';
-}
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 function isDailyPoint(value: unknown): value is AnalyticsDailyPoint {
@@ -78,35 +71,4 @@ export async function fetchAdminAnalytics(days = 30): Promise<AdminAnalyticsData
   }
   if (!isAnalyticsSnapshot(data, days)) throw new Error('统计服务返回的数据格式不正确，请重新加载。');
   return data;
-}
-
-// The same per-event UUID is used for both attempts. A response lost after the
-// database commit therefore cannot cause a second increment on retry.
-export async function recordAnalyticsEvent(event: AnalyticsEvent): Promise<boolean> {
-  if (!isSupabaseConfigured) return false;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let response;
-    try {
-      response = await supabase.rpc('record_analytics_event', {
-        p_event_id: event.eventId,
-        p_event_type: event.eventType,
-        p_content_id: event.contentId,
-      });
-    } catch (error) {
-      if (attempt === 0) {
-        await new Promise<void>(resolve => setTimeout(resolve, 250));
-        continue;
-      }
-      throw error;
-    }
-    const { data, error, status } = response;
-    if (!error) return data === true;
-    if (isMissingAnalytics(error)) return false;
-    if (attempt === 0 && (status === 0 || status >= 500 || !error.code)) {
-      await new Promise<void>(resolve => setTimeout(resolve, 250));
-      continue;
-    }
-    throw error;
-  }
-  return false;
 }

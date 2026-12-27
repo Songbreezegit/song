@@ -6,6 +6,8 @@ import { useAdminAction } from '../hooks/useAdminAction';
 import { useCollectionView } from '../hooks/useCollectionView';
 import { formatCollectionDate } from '../lib/collection';
 import { AdminFeedback } from '../components/AdminFeedback';
+import { useAdminConfirmation } from '../hooks/useAdminConfirmation';
+import { AdminMotionGroup } from '../components/AdminMotionGroup';
 import { AdminLoading } from '../components/AdminLoading';
 import { AdminQueryError } from '../components/AdminQueryError';
 import { AdminPageHeader } from '../components/AdminPageHeader';
@@ -24,6 +26,7 @@ export function AdminMedia() {
   const fileInput = useRef<HTMLInputElement>(null);
   const uploading = pendingKey === 'upload';
   const busy = Boolean(pendingKey);
+  const { ask, dialog } = useAdminConfirmation();
   const selected = items.find(item => item.path === selectedPath);
   const view = useCollectionView(items.map(item => ({ key: item.path, title: item.name,
     searchText: `${item.name} ${item.path}`, category: mediaFormat(item), updatedAt: item.created_at, item,
@@ -59,12 +62,13 @@ export function AdminMedia() {
       onSuccess: () => setCopiedUrl(url),
     });
   };
-  const handleDelete = (path: string, name: string) => {
-    if (!window.confirm(`确定要删除媒体文件「${name}」吗？使用这张图片的内容将无法显示图片，此操作不可撤销。`)) return;
-    return run(path, () => deleteMedia(path), { successMessage: '文件已成功删除',
+  const handleDelete = (path: string, name: string) => ask({
+    title: '删除图片？', message: `删除「${name}」后，引用它的页面将无法显示这张图片。此操作不可撤销。`,
+    confirmLabel: '确认删除', destructive: true,
+    onConfirm: () => run(path, () => deleteMedia(path), { successMessage: '文件已成功删除',
       onSuccess: () => setItems(previous => previous.filter(item => item.path !== path)),
-    });
-  };
+    }),
+  });
 
   return <div className="admin-collection-page">
     <AdminPageHeader title="媒体库" actions={<>
@@ -77,6 +81,7 @@ export function AdminMedia() {
         disabled={busy} className="admin-visually-hidden" aria-label="选择上传图片" />
     </>} />
     <AdminFeedback feedback={feedback} />
+    {dialog}
     <div className="admin-media-workspace">
       <section className="admin-card admin-collection-card admin-media-library" aria-label="图片列表">
         <div className="admin-media-library-heading"><h2>图片资源 <span>{loading || error ? '—' : items.length}</span></h2>
@@ -94,7 +99,7 @@ export function AdminMedia() {
             <h3>没有匹配的图片</h3>
             <button className="admin-btn admin-btn-secondary" onClick={view.clearFilters}>清除筛选</button>
           </div> : <>
-            <div className="admin-media-grid">{view.visible.map(({ item }) => <div key={item.path}
+            <AdminMotionGroup className="admin-media-grid">{view.visible.map(({ item }) => <div key={item.path}
               className={`admin-media-card${selected?.path === item.path ? ' is-selected' : ''}`}>
               <button className="admin-media-select" aria-label={`选择图片：${item.name}`} aria-pressed={selected?.path === item.path}
                 onClick={() => setSelectedPath(item.path)}><img src={item.url} alt={item.name} className="admin-media-thumb" loading="lazy" /></button>
@@ -108,15 +113,16 @@ export function AdminMedia() {
                   <a href={item.url} target="_blank" rel="noreferrer" className="admin-btn admin-btn-secondary admin-btn-sm" title="查看原图"
                     aria-label={`查看原图：${item.name}`}><ExternalLink size={13} /></a>
                   <button className="admin-btn admin-btn-danger admin-btn-sm" onClick={() => handleDelete(item.path, item.name)} disabled={busy}
-                    title="删除图片" aria-label={`删除图片：${item.name}`}><Trash2 size={13} /></button>
+                    title="删除图片" aria-haspopup="dialog" aria-label={`删除图片：${item.name}`}><Trash2 size={13} /></button>
                 </div>
               </div>
-            </div>)}</div>
+            </div>)}</AdminMotionGroup>
             <CollectionPagination total={view.total} page={view.page} pageCount={view.pageCount} pageSize={view.pageSize}
               onPage={value => view.updateFilter('page', value)} />
           </>}
       </section>
-      {selected && !loading && !error && <aside className="admin-card admin-media-detail" aria-label="图片详情">
+      <AdminMotionGroup>
+      {selected && !loading && !error && <aside key={selected.path} className="admin-card admin-media-detail" aria-label="图片详情">
         <div className="admin-media-detail-heading"><h2>图片详情</h2><button className="admin-btn admin-btn-secondary admin-btn-sm"
           aria-label="关闭图片详情" onClick={() => setSelectedPath(null)}><X size={15} /></button></div>
         <img className="admin-media-detail-preview" src={selected.url} alt={selected.name} />
@@ -131,6 +137,7 @@ export function AdminMedia() {
           {copiedUrl === selected.url ? '已复制图片链接' : '复制图片链接'}</button>
         <a href={selected.url} target="_blank" rel="noreferrer" className="admin-btn admin-btn-secondary admin-media-copy-button"><ExternalLink size={15} />查看原图</a>
       </aside>}
+      </AdminMotionGroup>
     </div>
   </div>;
 }

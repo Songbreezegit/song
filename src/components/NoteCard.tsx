@@ -1,9 +1,10 @@
+import { memo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { NoteEmblem } from './PublicVectors';
 import type { Article } from '../data/portfolioData';
 import { useI18n } from '../i18n/useI18n';
 
-export function NoteCard({
+export const NoteCard = memo(function NoteCard({
   article,
   onSelect,
   featured = false,
@@ -17,16 +18,16 @@ export function NoteCard({
   return (
     <article className={featured ? 'note-featured' : 'note-row'}>
       <button
+        aria-haspopup="dialog"
         onClick={() => onSelect(article)}
         aria-label={t('notes.readAria', { title: article.title })}
       >
         <div className="note-meta">
-          <time className="note-date-pill">{article.date}</time>
+          <time className="note-date-pill">{featured && <NoteEmblem />}{article.date}</time>
           <span className="note-cat-pill">
-            {article.category} · {article.readTime}
+            {[article.category, article.readTime].filter(Boolean).join(' · ')}
           </span>
         </div>
-        {featured && <NoteEmblem />}
         <h3>
           <span>{article.title}</span>
           <span className="studio-circle-arrow" aria-hidden="true">
@@ -43,4 +44,4 @@ export function NoteCard({
       </button>
     </article>
   );
-}
+});

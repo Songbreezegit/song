@@ -101,9 +101,10 @@ for (const kind of ['projects', 'articles'] as const) {
     state[kind].pop();
     // Discard the known conflicting edit before returning to the list; the
     // editor now warns when a full document navigation has unsaved changes.
-    page.on('dialog', dialog => dialog.accept());
+    page.once('dialog', dialog => dialog.accept());
     await page.goto(`/admin/${kind}`);
     await page.getByTitle(kind === 'projects' ? '删除项目' : '删除文章').click();
+    await page.getByRole('dialog').getByRole('button', { name: '确认删除' }).click();
     await expect(page.getByText(kind === 'projects' ? '暂无项目记录。' : '暂无文章记录。')).toBeVisible();
     await page.goto(`/zh/?${publicQuery}=test-${kind}`);
     await expect(page.getByRole('dialog')).toContainText('未找到内容');
@@ -155,8 +156,8 @@ test('media upload/list/delete and project cover upload', async ({ page }) => {
   await expect(page.getByText('不支持的文件格式。仅支持 JPG, JPEG, PNG, WEBP 格式图片。')).toBeVisible();
   await page.locator('input[type=file]').setInputFiles(file);
   await expect(page.locator('.admin-media-card')).toHaveCount(1);
-  page.on('dialog', d => d.accept());
   await page.getByTitle('删除图片').click();
+  await page.getByRole('dialog', { name: '删除图片？' }).getByRole('button', { name: '确认删除' }).click();
   await expect(page.locator('.admin-media-card')).toHaveCount(0);
   await page.goto('/admin/projects/new');
   await page.locator('#project-title').fill('Cover project');

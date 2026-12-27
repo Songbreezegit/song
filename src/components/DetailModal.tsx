@@ -1,3 +1,4 @@
+import { MotionDialog } from './MotionDialog';
 import { DataState } from './DataState';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { X, ArrowUpRight, ArrowLeft, ArrowRight, Copy, Check, Info, WrapText } from 'lucide-react';
@@ -5,6 +6,7 @@ import { type Article, type Project, resolveProject, resolveArticle } from '../d
 import { useI18n } from '../i18n/useI18n';
 import { safeExternalUrl } from '../lib/safeUrl';
 import { getProjectRelease } from '../data/projectReleases';
+import { useNoteSwap } from './notesMotion';
 
 interface DetailModalProps {
   item: Article | Project | null;
@@ -18,28 +20,34 @@ interface DetailModalProps {
   onNavigate?: (item: Article) => void;
 }
 
-type CopyState = {
-  status: 'idle' | 'copied' | 'error';
-  snippet: string;
-  ownerSlug: string | undefined;
-};
-
 function CodeBlock({
   filename,
   languageLabel,
   snippet,
-  copyState,
-  onCopy,
 }: {
   filename?: string;
   languageLabel?: string;
   snippet: string;
-  copyState: CopyState;
-  onCopy: (snippet: string) => void;
 }) {
   const { t } = useI18n();
   const [wrapped, setWrapped] = useState(false);
-  const isCopied = copyState.status === 'copied' && copyState.snippet === snippet;
+  const [feedback, setFeedback] = useState<{ copied: boolean } | null>(null);
+  const copied = feedback?.copied === true;
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setFeedback({ copied: true });
+    } catch {
+      setFeedback({ copied: false });
+    }
+  }
 
   return (
     <div className={`code-block ${wrapped ? 'is-wrapped' : ''}`}>
@@ -53,16 +61,24 @@ function CodeBlock({
             onClick={() => setWrapped(w => !w)}
           >
             <WrapText size={13} />
-            <span>{wrapped ? t('work.modal.unwrapCode') : t('work.modal.wrapCode')}</span>
+            <span className="code-action-label">
+              <span aria-hidden={wrapped}>{t('work.modal.wrapCode')}</span>
+              <span aria-hidden={!wrapped}>{t('work.modal.unwrapCode')}</span>
+            </span>
           </button>
           <button
             type="button"
             className="code-action-btn"
-            onClick={() => onCopy(snippet)}
+            onClick={copyCode}
           >
-            {isCopied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{isCopied ? t('common.actions.copied') : t('common.actions.copy')}</span>
+            <span className="code-action-label">
+              <span aria-hidden={copied}><Copy size={13} />{t('common.actions.copy')}</span>
+              <span aria-hidden={!copied}><Check size={13} />{t('common.actions.copied')}</span>
+            </span>
           </button>
+          <span className="sr-only" role="status">
+            {feedback && t(copied ? 'common.actions.copied' : 'common.actions.copyFailed')}
+          </span>
         </div>
       </div>
       <pre>
@@ -72,66 +88,50 @@ function CodeBlock({
   );
 }
 
-export function DetailModal({
+export function DetailModal(props: DetailModalProps) {
+  const open = Boolean(props.item || props.pending);
+  // Back/forward changes the URL first. Keep the outgoing content, including
+  // its scroll position, until the panel and backdrop have both retracted.
+  const [last, setLast] = useState<DetailModalProps | null>(null);
+  if (open && (!last || last.item !== props.item || last.loading !== props.loading || last.error !== props.error ||
+    last.prevArticle !== props.prevArticle || last.nextArticle !== props.nextArticle)) {
+    setLast(props);
+  }
+  const visible = open ? props : last;
+  if (!visible) return null;
+  return <DetailPanel {...visible} open={open} onExited={() => setLast(null)} />;
+}
+
+function DetailPanel({
+  open,
+  onExited,
   item,
   onClose,
-  pending = false,
   loading = false,
   error = null,
   onRetry,
   prevArticle = null,
   nextArticle = null,
   onNavigate,
-}: DetailModalProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
+}: DetailModalProps & { open: boolean; onExited: () => void }) {
+  const { ref: bodyRef, swap } = useNoteSwap(open ? item?.slug ?? null : null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const previousSlugRef = useRef<string | undefined>(undefined);
-  const [copyState, setCopyState] = useState<CopyState>({ status: 'idle', snippet: '', ownerSlug: undefined });
   const { language, t } = useI18n();
-
-  const open = Boolean(item || pending);
-  useEffect(() => {
-    if (!open) return;
-    const el = dialog.current;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    el?.showModal();
-    if (el && previous?.matches('.project-link, .note-row button, .note-featured button')) {
-      const trigger = previous.getBoundingClientRect();
-      const x = trigger.left + trigger.width / 2 - el.offsetLeft;
-      const y = trigger.top + trigger.height / 2 - el.offsetTop;
-      el.style.transformOrigin = `${Math.min(el.offsetWidth, Math.max(0, x))}px ${Math.min(el.offsetHeight, Math.max(0, y))}px`;
-    }
-    document.body.style.overflow = 'hidden';
-    return () => {
-      el?.close();
-      document.body.style.overflow = overflow;
-      previous?.focus({ preventScroll: true });
-    };
-  }, [open]);
 
   const itemSlug = item?.slug;
   useEffect(() => {
-    if (!open) {
-      previousSlugRef.current = undefined;
-      return;
-    }
+    if (!open) return;
     const switchedInPlace =
       previousSlugRef.current !== undefined &&
       itemSlug !== undefined &&
       previousSlugRef.current !== itemSlug;
     previousSlugRef.current = itemSlug;
 
-    if (dialog.current) dialog.current.scrollTop = 0;
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
     if (switchedInPlace) {
       titleRef.current?.focus({ preventScroll: true });
     }
   }, [open, itemSlug]);
-
-  const activeCopyState: CopyState =
-    copyState.ownerSlug === itemSlug ? copyState : { status: 'idle', snippet: '', ownerSlug: itemSlug };
 
   const resolvedItem = useMemo(() => {
     if (!item) return null;
@@ -143,54 +143,33 @@ export function DetailModal({
   const resolvedPrev = useMemo(() => prevArticle ? resolveArticle(prevArticle, language) : null, [prevArticle, language]);
   const resolvedNext = useMemo(() => nextArticle ? resolveArticle(nextArticle, language) : null, [nextArticle, language]);
 
-  if (!open) return null;
-
   const article = resolvedItem && 'content' in resolvedItem ? resolvedItem : null;
   const project = resolvedItem && 'features' in resolvedItem ? resolvedItem : null;
   const release = getProjectRelease(project);
   const sourceUrl = project ? safeExternalUrl(project.githubUrl) : null;
   const websiteUrl = project ? safeExternalUrl(project.liveUrl) : null;
-  const eyebrowText = article
-    ? `${article.category} / ${article.date} / ${article.readTime}`
-    : `${project?.categoryLabel} / ${project?.year}`;
+  const eyebrowText = (article
+    ? [article.category, article.date, article.readTime]
+    : [project?.categoryLabel, project?.year]).filter(Boolean).join(' / ');
 
-  async function dismiss() {
-    const el = dialog.current;
-    if (!el || el.dataset.closing) return;
-    el.dataset.closing = 'true';
-    const exit = el.getAnimations().find(animation =>
-      animation instanceof CSSAnimation && animation.animationName === 'isle-dismiss');
-    // Reduced motion skips the animation. Browser navigation can also close the dialog mid-flight.
-    if (exit) await exit.finished.catch(() => {});
-    if (el.open) onClose();
+  function turnPage(target: Article, direction: -1 | 1) {
+    swap(target.slug, direction * 14, () => {
+      if (bodyRef.current?.closest('dialog[open]:not([data-closing])')) onNavigate?.(target);
+    });
   }
 
-  const copyCode = async (snippet: string) => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopyState({ status: 'copied', snippet, ownerSlug: itemSlug });
-    } catch {
-      setCopyState({ status: 'error', snippet, ownerSlug: itemSlug });
-    }
-  };
-
   return (
-    <dialog
-      ref={dialog}
+    <MotionDialog
+      open={open}
+      onDismiss={onClose}
+      onExited={onExited}
       className={`detail-dialog ${article ? 'is-article' : 'is-project'}`}
-      aria-labelledby="detail-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        void dismiss();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) void dismiss();
-      }}
+      labelledBy="detail-title"
     >
       <div className="detail-shell">
         <header className="detail-header">
           <div className="detail-header-copy">
-            <p className={`eyebrow ${article ? 'detail-desktop-meta' : ''}`}>{eyebrowText}</p>
+            {eyebrowText && <p className={`eyebrow ${article ? 'detail-desktop-meta' : ''}`}>{eyebrowText}</p>}
             <h2 id="detail-title" ref={titleRef} tabIndex={-1} className="detail-header-title">
               {resolvedItem?.title || t('work.modal.titleFallback')}
             </h2>
@@ -203,13 +182,14 @@ export function DetailModal({
           <button
             autoFocus
             className="icon-button detail-close-btn"
-            onClick={dismiss}
+            onClick={onClose}
             aria-label={t('work.modal.closeAria')}
           >
             <X size={21} />
           </button>
         </header>
-        <div className="detail-body" ref={bodyRef}>
+        {/* A new note gets a fresh scroll position and local code-block state. */}
+        <div className="detail-body" ref={bodyRef} key={itemSlug}>
           {!resolvedItem && (
             <DataState
               loading={loading}
@@ -245,8 +225,6 @@ export function DetailModal({
                       filename={s.code.filename}
                       languageLabel={s.code.language}
                       snippet={s.code.snippet}
-                      copyState={activeCopyState}
-                      onCopy={copyCode}
                     />
                   )}
                   {s.table && (
@@ -281,7 +259,7 @@ export function DetailModal({
                     <button
                       type="button"
                       className="detail-pager-btn is-prev"
-                      onClick={() => onNavigate(prevArticle)}
+                      onClick={() => turnPage(prevArticle, -1)}
                     >
                       <span className="detail-pager-label">
                         <ArrowLeft size={14} />
@@ -294,7 +272,7 @@ export function DetailModal({
                     <button
                       type="button"
                       className="detail-pager-btn is-next"
-                      onClick={() => onNavigate(nextArticle)}
+                      onClick={() => turnPage(nextArticle, 1)}
                     >
                       <span className="detail-pager-label">
                         {t('work.modal.nextNote')}
@@ -358,15 +336,8 @@ export function DetailModal({
               </section>
             </>
           )}
-          <span className="sr-only" role="status">
-            {activeCopyState.status === 'error'
-              ? t('common.actions.copyFailed')
-              : activeCopyState.status === 'copied'
-                ? t('common.actions.copied')
-                : ''}
-          </span>
         </div>
       </div>
-    </dialog>
+    </MotionDialog>
   );
 }

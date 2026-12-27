@@ -6,6 +6,8 @@ import type { AdminFeedbackMessage } from '../lib/feedback';
 import { contentStatusLabels, formatCollectionDate } from '../lib/collection';
 import { useCollectionView } from '../hooks/useCollectionView';
 import { AdminFeedback } from './AdminFeedback';
+import { useAdminConfirmation } from '../hooks/useAdminConfirmation';
+import { AdminMotionGroup } from './AdminMotionGroup';
 import { AdminLoading } from './AdminLoading';
 import { AdminQueryError } from './AdminQueryError';
 import { AdminPageHeader } from './AdminPageHeader';
@@ -48,6 +50,7 @@ export function ContentCollection<T extends ContentItem>({ label, icon: Icon, ba
   }])).values()].sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'));
   const navigationState = { returnTo: `${basePath}${view.search}` };
   const busy = Boolean(pendingKey);
+  const { ask, dialog } = useAdminConfirmation();
   const statuses = ['all', 'draft', 'published', 'archived'] as const;
 
   return <div className="admin-collection-page">
@@ -57,6 +60,7 @@ export function ContentCollection<T extends ContentItem>({ label, icon: Icon, ba
       <Link to={`${basePath}/new`} state={navigationState} className="admin-btn admin-btn-primary"><Plus size={16} />新建{label}</Link>
     </>} />
     <AdminFeedback feedback={feedback} />
+    {dialog}
     <section className="admin-card admin-collection-card" aria-label={`${label}列表`}>
       <div className="admin-status-tabs" role="group" aria-label={`${label}状态筛选`}>
         {statuses.map(status => <button key={status} className={`admin-status-tab${view.filters.status === status ? ' is-active' : ''}`}
@@ -80,7 +84,7 @@ export function ContentCollection<T extends ContentItem>({ label, icon: Icon, ba
           <div className="admin-table-container admin-content-table-container">
             <table className="admin-table admin-content-table">
               <thead><tr><th>{label}内容</th><th>分类</th><th>{detailColumn.label}</th><th>状态</th><th>更新时间</th><th className="admin-table-actions-heading">操作</th></tr></thead>
-              <tbody>{view.visible.map(({ record }) => <tr key={record.id} aria-busy={pendingKey === record.id}>
+              <AdminMotionGroup as="tbody">{view.visible.map(({ record }) => <tr key={record.id} aria-busy={pendingKey === record.id}>
                 <td><div className="admin-content-identity">{renderLeading?.(record)}<div>
                   <Link to={`${basePath}/${record.id}`} state={navigationState} className="admin-content-title">{record.title}</Link>
                   <div className="admin-content-subtitle">{record.subtitle || record.slug}</div>
@@ -100,9 +104,12 @@ export function ContentCollection<T extends ContentItem>({ label, icon: Icon, ba
                   {record.status !== 'archived' && <button className="admin-btn admin-btn-secondary admin-btn-sm" disabled={busy}
                     title={`归档${label}`} aria-label={`归档${label}：${record.title}`} onClick={() => onStatusChange(record.id, 'archived')}><Archive size={14} /></button>}
                   <button className="admin-btn admin-btn-danger admin-btn-sm" disabled={busy} title={`删除${label}`}
-                    aria-label={`删除${label}：${record.title}`} onClick={() => onDelete(record.id, record.title)}><Trash2 size={14} /></button>
+                    aria-label={`删除${label}：${record.title}`} aria-haspopup="dialog" onClick={() => ask({
+                      title: `删除${label}？`, message: `「${record.title}」将被永久删除。此操作不可撤销。`,
+                      confirmLabel: '确认删除', destructive: true, onConfirm: () => onDelete(record.id, record.title),
+                    })}><Trash2 size={14} /></button>
                 </div></td>
-              </tr>)}</tbody>
+              </tr>)}</AdminMotionGroup>
             </table>
           </div>
           <CollectionPagination total={view.total} page={view.page} pageCount={view.pageCount} pageSize={view.pageSize}

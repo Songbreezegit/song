@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { recordAnalyticsEvent, type AnalyticsEvent } from '../services/analyticsService';
+import { recordAnalyticsEvent, type AnalyticsEvent } from '../services/publicAnalytics';
 
 interface PublicAnalyticsObservation {
   section: string;

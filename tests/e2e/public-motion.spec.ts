@@ -33,6 +33,9 @@ for (const mobile of [false, true]) {
     test('a chapter softens at either edge and replays only after a full exit', async ({ page }) => {
       await page.goto(local);
       await expect(page.locator('.site-loader')).toHaveCount(0);
+      // Center the chapter after the content above it has its final geometry.
+      await expect(page.locator('#work .project-link').first()).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
       const chapter = page.locator('.notes-heading');
       await chapter.evaluate(el => {
         el.addEventListener('animationstart', event => {

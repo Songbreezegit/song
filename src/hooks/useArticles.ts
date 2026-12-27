@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Article } from '../data/portfolioData';
-import { fetchPublishedArticles } from '../services/articleService';
+import { fetchPublishedArticles } from '../services/publicContent';
 
 export function useArticles() {
   const [articles, setArticles] = useState<Article[]>([]);
