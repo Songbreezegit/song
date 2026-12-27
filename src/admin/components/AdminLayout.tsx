@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
+import { useResponsiveMenu } from '../../hooks/useResponsiveMenu';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { LogOut, ExternalLink, Menu, X, ArrowUpRight, CalendarDays } from 'lucide-react';
 import { Asset } from '../../components/Asset';
@@ -16,7 +17,7 @@ export function AdminLayout() {
   const { user, logout, idleRemaining } = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { open: mobileNavOpen, setOpen: setMobileNavOpen, inert } = useResponsiveMenu('(max-width: 900px)');
   const menuButton = useRef<HTMLButtonElement>(null);
   const backgroundHost = useRef<HTMLDivElement>(null);
   const sidebar = useRef<HTMLElement>(null);
@@ -49,9 +50,7 @@ export function AdminLayout() {
       return;
     }
     wasMobileNavOpen.current = true;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    sidebar.current?.querySelector<HTMLElement>('a')?.focus();
+    sidebar.current?.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileNavOpen(false);
       if (event.key !== 'Tab') return;
@@ -63,15 +62,10 @@ export function AdminLayout() {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
     document.addEventListener('keydown', handleKey);
-    const desktop = window.matchMedia('(min-width: 901px)');
-    const onDesktop = () => { if (desktop.matches) setMobileNavOpen(false); };
-    desktop.addEventListener('change', onDesktop);
     return () => {
-      document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKey);
-      desktop.removeEventListener('change', onDesktop);
     };
-  }, [mobileNavOpen]);
+  }, [mobileNavOpen, setMobileNavOpen]);
 
   return <div className="admin-body admin-console" ref={backgroundHost}>
     <AdminDotWaveCanvas hostRef={backgroundHost} workspace />
@@ -92,8 +86,9 @@ export function AdminLayout() {
         </div>
       </header>
       <div className="admin-workspace">
-        {mobileNavOpen && <button type="button" className="admin-sidebar-backdrop" onClick={closeMenu} aria-label="关闭导航遮罩" />}
-        <aside ref={sidebar} id="admin-sidebar" className={`admin-sidebar ${mobileNavOpen ? 'open' : ''}`}>
+        <button type="button" className={`admin-sidebar-backdrop${mobileNavOpen ? ' open' : ''}`}
+          inert={!mobileNavOpen} tabIndex={-1} onClick={closeMenu} aria-label="关闭导航遮罩" />
+        <aside ref={sidebar} inert={inert} id="admin-sidebar" className={`admin-sidebar ${mobileNavOpen ? 'open' : ''}`}>
           <div className="admin-sidebar-brand">
             <NavLink to="/admin/dashboard" aria-label="SONG ISLE 后台主页" onClick={closeMenu}><Asset name="home-logo-wordmark" className="admin-shell-logo" eager /></NavLink>
             <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm mobile-menu-toggle" onClick={closeMenu} aria-label="关闭菜单"><X size={16} /></button>

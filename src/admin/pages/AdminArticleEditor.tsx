@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Save, CheckCircle, Plus } from 'lucide-react';
 import type { Article } from '../../data/portfolioData';
 import { AdminFeedback } from '../components/AdminFeedback';
+import { AdminMotionGroup } from '../components/AdminMotionGroup';
 import { AdminLoading } from '../components/AdminLoading';
 import { AdminQueryError } from '../components/AdminQueryError';
 import { AdminEditorHeader, AdminEditorNavigation } from '../components/AdminEditorChrome';
@@ -53,7 +54,20 @@ function ArticleEditor({ id }: { id?: string }) {
                 <div className="admin-form-group"><label className="admin-label" htmlFor="article-category">分类显示名称</label><input id="article-category" type="text" className="admin-input" value={draft.category} onChange={event => setField('category', event.target.value)} /></div>
                 <div className="admin-form-group"><label className="admin-label" htmlFor="article-cat-slug">分类分组标识</label><select id="article-cat-slug" className="admin-select" value={draft.category_slug} onChange={event => setField('category_slug', event.target.value as Article['categorySlug'])}>{articleCategories.map(category => <option key={category.value} value={category.value}>{category.label}</option>)}</select></div>
               </div>
-              <div className="admin-form-group"><label className="admin-label" htmlFor="article-tags">标签</label><div className="admin-editor-inline"><input id="article-tags" type="text" className="admin-input" placeholder="回车添加" value={newTagInput} onChange={event => setNewTagInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); handleAddTag(); } }} /><button type="button" className="admin-btn admin-btn-secondary admin-btn-sm" onClick={handleAddTag} disabled={!newTagInput.trim()}><Plus size={14} />添加标签</button></div><div className="admin-editor-tag-list">{draft.tags.map((tag, index) => <span key={index} className="admin-tag-pill">#{tag}<button type="button" className="admin-tag-remove" aria-label={'移除标签 ' + tag} onClick={() => handleRemoveTag(index)}>×</button></span>)}</div></div>
+              <div className="admin-form-group">
+                <label className="admin-label" htmlFor="article-tags">标签</label>
+                <div className="admin-editor-inline">
+                  <input id="article-tags" type="text" className="admin-input" placeholder="回车添加" value={newTagInput}
+                    onChange={event => setNewTagInput(event.target.value)}
+                    onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); handleAddTag(); } }} />
+                  <button type="button" className="admin-btn admin-btn-secondary admin-btn-sm" onClick={handleAddTag} disabled={!newTagInput.trim()}><Plus size={14} />添加标签</button>
+                </div>
+                <AdminMotionGroup className="admin-editor-tag-list" focusTarget="#article-tags">
+                  {draft.tags.map((tag, index) => <span key={tag} className="admin-tag-pill">#{tag}
+                    <button type="button" className="admin-tag-remove" aria-label={'移除标签 ' + tag} onClick={() => handleRemoveTag(index)}>×</button>
+                  </span>)}
+                </AdminMotionGroup>
+              </div>
             </section>
             <section className="admin-card admin-editor-section" id="article-summary">
               <div className="admin-card-header"><h3 className="admin-card-title">摘要与导语</h3></div>

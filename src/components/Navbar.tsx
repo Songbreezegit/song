@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useResponsiveMenu } from '../hooks/useResponsiveMenu';
 import { Menu, X, Moon, Sun } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Asset } from './Asset';
 import { useTheme } from '../context/useTheme';
 import { useI18n } from '../i18n/useI18n';
@@ -14,10 +15,19 @@ const SECTION_KEYS = [
   { id: 'contact', key: 'nav.contact' },
 ] as const;
 
+function watchScroll(notify: () => void) {
+  window.addEventListener('scroll', notify, { passive: true });
+  return () => window.removeEventListener('scroll', notify);
+}
+
+const pastHeader = () => window.scrollY > 12;
+
 export function Navbar({ activeSection }: { activeSection: string }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const scrolled = useSyncExternalStore(watchScroll, pastHeader, () => false);
+  const { open, setOpen, inert } = useResponsiveMenu('(max-width: 860px)');
   const toggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const { section = 'home' } = useParams();
   const activeLink = useRef<HTMLAnchorElement>(null);
   const previousLink = useRef<HTMLAnchorElement | null>(null);
   const { theme, toggleTheme } = useTheme();
@@ -36,29 +46,32 @@ export function Navbar({ activeSection }: { activeSection: string }) {
   }, [activeSection]);
 
   useEffect(() => {
-    const scroll = () => setScrolled(scrollY > 12);
-    scroll();
-    addEventListener('scroll', scroll, { passive: true });
-    return () => removeEventListener('scroll', scroll);
-  }, []);
-
-  useEffect(() => {
+    if (!open) return;
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
+      if (e.key === 'Escape') {
         setOpen(false);
         toggle.current?.focus();
       }
     };
+    const dismiss = (e: Event) => {
+      if (e.target instanceof Node && !nav.current?.contains(e.target) && !toggle.current?.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
     addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
-  }, [open]);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      removeEventListener('keydown', key);
+    };
+  }, [open, setOpen]);
 
   const handleNavClick = (id: string) => {
     setOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView();
-    }
+    // The route effect handles different sections once their layout has settled.
+    if (id === section) document.getElementById(id)?.scrollIntoView();
   };
 
   return (
@@ -73,7 +86,7 @@ export function Navbar({ activeSection }: { activeSection: string }) {
           <Asset name="home-logo-wordmark" eager />
         </Link>
 
-        <nav id="main-nav" aria-label={t('nav.ariaNav')} className={open ? 'nav-open' : ''}>
+        <nav ref={nav} id="main-nav" inert={inert} aria-label={t('nav.ariaNav')} className={open ? 'nav-open' : ''}>
           {SECTION_KEYS.map(({ id, key }) => (
             <Link
               key={id}
@@ -105,9 +118,15 @@ export function Navbar({ activeSection }: { activeSection: string }) {
             aria-label={open ? t('nav.ariaCloseMenu') : t('nav.ariaOpenMenu')}
             aria-expanded={open}
             aria-controls="main-nav"
-            onClick={() => setOpen(!open)}
+            onClick={event => {
+              setOpen(!open);
+              if (!open && !event.detail) {
+                requestAnimationFrame(() => activeLink.current?.focus({ preventScroll: true }));
+              }
+            }}
           >
-            {open ? <X size={23} /> : <Menu size={23} />}
+            <Menu size={23} aria-hidden="true" />
+            <X size={23} aria-hidden="true" />
           </button>
         </div>
       </div>

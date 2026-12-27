@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Project } from '../data/portfolioData';
-import { fetchPublishedProjects } from '../services/projectService';
+import { fetchPublishedProjects } from '../services/publicContent';
 
 export function useProjects() {
   const [projects, setProjects] = useState<Project[]>([]);

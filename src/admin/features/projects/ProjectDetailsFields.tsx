@@ -1,9 +1,17 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { useProjectEditor } from './useProjectEditor';
+import { AdminMotionGroup } from '../../components/AdminMotionGroup';
+import { useRowKeys } from '../../hooks/useRowKeys';
 
 export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof useProjectEditor> }) {
   const { draft, setField, newTechInput, setNewTechInput, newFeatureInput, setNewFeatureInput,
     handleAddTech, handleRemoveTech, handleAddFeature, handleRemoveFeature, handleAddChallenge, handleRemoveChallenge, handleChallengeChange } = editor;
+  const features = useRowKeys(draft.features.length);
+  const challenges = useRowKeys(draft.challenges_solutions.length);
+  const addFeature = () => {
+    if (newFeatureInput.trim()) features.insert();
+    handleAddFeature();
+  };
   return (<>
         <div className="admin-card admin-editor-section" id="project-details">
           <div className="admin-card-header">
@@ -59,7 +67,7 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
                 value={newTechInput}
                 onChange={(e) => setNewTechInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     handleAddTech();
                   }
@@ -75,9 +83,9 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <AdminMotionGroup className="admin-editor-tag-list" focusTarget="input">
               {draft.tech_stack.map((tech, idx) => (
-                <span key={idx} className="admin-tag-pill">
+                <span key={tech} className="admin-tag-pill">
                   {tech}
                   <button
                     aria-label={`移除技术标签 ${tech}`}
@@ -89,7 +97,7 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
                   </button>
                 </span>
               ))}
-            </div>
+            </AdminMotionGroup>
           </div>
 
           <div className="admin-card">
@@ -104,39 +112,39 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
                 value={newFeatureInput}
                 onChange={(e) => setNewFeatureInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    handleAddFeature();
+                    addFeature();
                   }
                 }}
               />
               <button
                 type="button"
                 className="admin-btn admin-btn-secondary admin-btn-sm"
-                onClick={handleAddFeature}
+                onClick={addFeature}
               >
                 <Plus size={14} />
                 <span>添加</span>
               </button>
             </div>
 
-            <ul style={{ paddingLeft: '20px', margin: 0, fontSize: '13px', lineHeight: '1.8' }}>
+            <AdminMotionGroup as="ul" focusTarget="input" style={{ paddingLeft: '20px', margin: 0, fontSize: '13px', lineHeight: '1.8' }}>
               {draft.features.map((feat, idx) => (
-                <li key={idx} style={{ marginBottom: '4px' }}>
+                <li key={features.keys[idx]} style={{ marginBottom: '4px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>{feat}</span>
                     <button
                       type="button"
                       className="admin-btn admin-btn-danger admin-btn-sm"
                       style={{ padding: '2px 6px', fontSize: '11px' }}
-                      onClick={() => handleRemoveFeature(idx)}
+                      onClick={() => { features.remove(idx); handleRemoveFeature(idx); }}
                     >
                       删除
                     </button>
                   </div>
                 </li>
               ))}
-            </ul>
+            </AdminMotionGroup>
           </div>
         </div>
 
@@ -147,21 +155,22 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
             <button
               type="button"
               className="admin-btn admin-btn-secondary admin-btn-sm"
-              onClick={handleAddChallenge}
+              onClick={() => { challenges.insert(); handleAddChallenge(); }}
             >
               <Plus size={14} />
               <span>添加条目</span>
             </button>
           </div>
 
-          {draft.challenges_solutions.map((item, idx) => (
-              <div key={idx} className="admin-section-block">
+          <AdminMotionGroup focusTarget=".admin-card-header button">
+            {draft.challenges_solutions.map((item, idx) => (
+              <div key={challenges.keys[idx]} className="admin-section-block">
                 <div className="admin-section-header">
                   <span className="admin-section-title">挑战与解法 #{idx + 1}</span>
                   <button
                     type="button"
                     className="admin-btn admin-btn-danger admin-btn-sm"
-                    onClick={() => handleRemoveChallenge(idx)}
+                    onClick={() => { challenges.remove(idx); handleRemoveChallenge(idx); }}
                     aria-label={`删除挑战与解法 ${idx + 1}`}
                   >
                     <Trash2 size={13} />
@@ -188,7 +197,8 @@ export function ProjectDetailsFields({ editor }: { editor: ReturnType<typeof use
                   />
                 </div>
               </div>
-          ))}
+            ))}
+          </AdminMotionGroup>
         </div>
 
   </>);

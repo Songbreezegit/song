@@ -20,7 +20,6 @@ export function useContentCollection<T extends { id: string }>(config: Collectio
   });
 
   const remove = (id: string, title: string) => {
-    if (!window.confirm(`确定要彻底删除${config.label}「${title}」吗？此操作不可撤销。`)) return;
     return action.run(id, () => config.remove(id), {
       successMessage: `${config.label}「${title}」已删除`,
       onSuccess: () => query.setData(records => records.filter(record => record.id !== id)),

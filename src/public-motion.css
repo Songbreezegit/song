@@ -39,26 +39,30 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .is-entering :is(.hero-copy, .hero-art) { opacity: 0; }
   .is-ready .hero-copy > .hero-badge-row,
   .is-ready .hero-copy h1 > span,
   .is-ready .hero-description,
   .is-ready .hero-copy .cta-row,
   .is-ready .hero-meta {
-    animation: isle-rise 460ms var(--ease) backwards;
+    animation: isle-rise 360ms var(--ease) backwards;
   }
-  .is-ready .hero-copy h1 > .hero-name { animation-delay: 40ms; }
-  .is-ready .hero-copy h1 > span:nth-child(2) { animation-delay: 90ms; }
-  .is-ready .hero-copy h1 > .hero-last { animation-delay: 140ms; }
-  .is-ready .hero-description { animation-delay: 190ms; }
-  .is-ready .hero-copy .cta-row { animation-delay: 240ms; }
-  .is-ready .hero-meta { animation-delay: 290ms; }
-  .is-ready .hero-art { animation: isle-illustration 600ms 70ms var(--ease) backwards; }
+  .is-ready .hero-copy h1 > span:nth-child(2) { animation-delay: 35ms; }
+  .is-ready .hero-copy h1 > .hero-last { animation-delay: 70ms; }
+  .is-ready .hero-description { animation-delay: 95ms; }
+  .is-ready .hero-copy .cta-row { animation-delay: 120ms; }
+  .is-ready .hero-meta { animation-delay: 150ms; }
+  /* Fade the drawing in without moving the cat and plane hit areas under a pointer. */
+  .is-ready .hero-art { animation: isle-illustration 340ms var(--ease) backwards; }
   .is-ready .hero-rays path { stroke-dasharray: 1; animation: isle-ray 240ms 280ms var(--ease) backwards; }
   .is-ready .hero-rays path:nth-child(2) { animation-delay: 350ms; }
   .is-ready .hero-rays path:nth-child(3) { animation-delay: 420ms; }
   .is-ready .hero-last::after { transform-origin: left; animation: isle-underline 400ms 380ms var(--ease) backwards; }
-  .is-ready .studio-pulse-dot { animation: studio-pulse 2.4s ease-in-out infinite; }
+  .is-ready .studio-pulse-dot { position: relative; }
+  .is-ready .studio-pulse-dot::before {
+    content: ""; position: absolute; inset: -6px; pointer-events: none;
+    border-radius: inherit; background: var(--accent);
+    animation: studio-pulse 2.4s ease-in-out infinite;
+  }
 
   .is-ready .hero-ink { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--accent); z-index: 2; }
   .scene-fx { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--accent); z-index: 2; overflow: visible; }
@@ -119,7 +123,7 @@
 
   /* Subtle, fast replayable scroll-reveal preserving edge feathering. */
   .reveal {
-    --reveal-blur: clamp(1px, .14vw, 1.8px);
+    --reveal-blur: clamp(.85px, .11vw, 1.4px);
     --reveal-ease: cubic-bezier(.24, .12, .28, 1);
     mask-position: center;
   }
@@ -129,8 +133,8 @@
     mask-repeat: repeat-x;
     mask-clip: no-clip;
   }
-  .reveal[data-reveal-edge="top"] { --feather-position: 4%; }
-  .reveal[data-reveal-edge="bottom"] { --feather-position: 96%; }
+  .reveal[data-reveal-edge="top"] { --feather-position: 7%; }
+  .reveal[data-reveal-edge="bottom"] { --feather-position: 93%; }
   .reveal:is(:not(.is-visible), .is-leaving):not(:focus-within) {
     mask-position: center var(--feather-position);
     filter: blur(var(--reveal-blur));
@@ -140,19 +144,32 @@
     transform: translateY(min(14px, 5%));
   }
   .reveal.is-visible {
-    transition: opacity 420ms var(--reveal-ease), filter 380ms var(--reveal-ease),
-      mask-position 420ms var(--reveal-ease), transform 460ms var(--ease);
+    transition: opacity 340ms var(--reveal-ease), filter 270ms var(--ease),
+      mask-position 340ms var(--reveal-ease), transform 410ms var(--ease);
   }
   .reveal.is-leaving:not(:focus-within) {
-    opacity: .68;
-    transition: opacity 240ms ease, filter 220ms ease, mask-position 220ms ease;
+    --reveal-blur: clamp(.55px, .07vw, .9px);
+    opacity: .82;
+    transition: opacity 180ms ease, filter 165ms ease, mask-position 190ms ease;
   }
 
+  /* Keep the feathered chapter headings. Large covers and text lists only
+     need opacity and translation, without an animated four-height mask. */
+  :is(.project-slot, .notes-featured-slot, .note-stack > div, .contact-channels).reveal[data-reveal-edge] {
+    mask-image: none;
+    filter: none;
+    transition-property: opacity, transform;
+  }
+
+  :is(.studio-section-bar, .about-bio) h2:lang(zh) .sage-text { --line-length: calc(100% - .62em); }
   .section .is-visible h2 .sage-text {
     background: linear-gradient(var(--accent), var(--accent)) left 97% / 0 .045em no-repeat;
     animation: isle-line 460ms 200ms var(--ease) forwards;
   }
-  .copy-status:not(:empty), .email-copy-btn .lucide-check { animation: isle-stamp 300ms var(--ease); }
+  .copy-status:not(:empty) { animation: isle-stamp 300ms var(--ease); }
+  .email-copy-btn > span { transition: opacity 140ms ease, transform 190ms var(--ease); }
+  .email-copy-btn[data-copied="true"] > span:first-child { transform: translateY(-4px); }
+  .email-copy-btn[data-copied="false"] > span:last-child { transform: translateY(4px); }
   .email-card:focus-within .email-icon-tile { animation: isle-sprout 460ms var(--ease); }
 
   .site :is(.cta, .icon-button, .project-link, .note-filters button, .email-copy-btn, .studio-pill-btn) {
@@ -174,7 +191,16 @@
     animation: isle-filter 260ms var(--ease); pointer-events: none;
   }
   .dark .note-filters button[aria-pressed="true"]::before { background: var(--cta-primary-bg); }
+  .about-details summary::after { transition: transform 200ms var(--ease), color 180ms ease; }
   @supports (interpolate-size: allow-keywords) and (transition-behavior: allow-discrete) {
+    .about-details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: height 260ms var(--ease), opacity 160ms ease, content-visibility 260ms allow-discrete;
+    }
+    .about-details[open]::details-content { height: auto; opacity: 1; }
     :is(#more-projects, #notes-archive) {
       interpolate-size: allow-keywords; overflow: clip; overflow-clip-margin: 12px;
       transition: height 360ms var(--ease), opacity 180ms ease, display 360ms allow-discrete;
@@ -192,10 +218,6 @@
   :is(.note-archive-list, .project-archive) > :nth-child(3) { animation-delay: 80ms; }
   :is(.note-archive-list, .project-archive) > :nth-child(n+4) { animation-delay: 120ms; }
   .site :is(.reveal, .project-archive > *, .note-archive-list > *, .cta-row):focus-within { animation: none; transition: none; }
-  .detail-dialog[open] { animation: isle-detail 300ms var(--ease); }
-  .detail-dialog[open]::backdrop { animation: isle-veil 200ms ease-out; }
-  .detail-dialog[data-closing] { animation: isle-dismiss 160ms ease-in forwards; }
-  .detail-dialog[data-closing]::backdrop { animation: isle-veil 160ms ease-in reverse forwards; }
   .detail-dialog .detail-header button svg { transition: rotate var(--normal) var(--ease); }
   .detail-dialog .detail-header button:is(:hover, :focus-visible) svg { rotate: 90deg; }
 
@@ -203,8 +225,17 @@
     .site-header nav a[aria-current]::after { animation: isle-nav-dot 320ms var(--ease); }
   }
   @media (max-width: 860px) {
-    .site-header nav.nav-open { animation: isle-menu 240ms var(--ease); }
-    .site-header nav.nav-open a { animation: isle-rise 260ms 45ms var(--ease) backwards; }
+    .menu-toggle svg { transition: transform 200ms var(--ease), opacity 140ms ease; }
+    .site-header nav {
+      transform-origin: calc(100% - 26px) 0;
+      opacity: 0; transform: translateY(-12px) scale(.91);
+      transition: opacity 155ms ease-in, transform 180ms ease-in, visibility 0s 180ms;
+    }
+    .site-header nav.nav-open {
+      opacity: 1; transform: none;
+      transition: opacity 165ms ease-out, transform 290ms var(--ease);
+    }
+    .site-header nav.nav-open a { animation: isle-menu 225ms 25ms var(--ease) backwards; }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -256,7 +287,7 @@
   }
 }
 
-@keyframes studio-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--accent-soft); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 14%, transparent); } }
+@keyframes studio-pulse { 0%, 100% { transform: scale(.7); opacity: 0; } 50% { transform: scale(1.12); opacity: .14; } }
 @keyframes studio-beacon { 0%, 100% { opacity: .45; scale: 1; } 50% { opacity: .82; scale: 1.18; } }
 @keyframes isle-plane-arc {
   0% { opacity: 0; stroke-dashoffset: 60; }
@@ -332,7 +363,7 @@
   100% { opacity: 0; transform: scale(1.16) translateX(-14px); }
 }
 @keyframes isle-rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes isle-illustration { from { opacity: 0; transform: translateY(14px) scale(.975); } }
+@keyframes isle-illustration { from { opacity: 0; } }
 @keyframes isle-ray { from { opacity: 0; stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes isle-underline { from { scale: 0 1; } }
 @keyframes isle-orbit {
@@ -362,14 +393,11 @@
   58% { opacity: 1; }
   to { opacity: 0; transform: translate(12px, -58px) scale(.8) rotate(-10deg); }
 }
-@keyframes isle-detail { from { opacity: 0; transform: translateY(10px) scale(.94); } }
-@keyframes isle-dismiss { to { opacity: 0; transform: translateY(8px) scale(.96); } }
-@keyframes isle-veil { from { opacity: 0; } }
 @keyframes isle-menu { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes isle-nav-dot { from { transform: translateX(var(--dot-offset, 0px)); } }
 @keyframes isle-progress { to { transform: scaleX(1); } }
 @keyframes isle-filter { from { transform: var(--filter-from, scale(.94)); } }
-@keyframes isle-line { to { background-size: 100% .045em; } }
+@keyframes isle-line { to { background-size: var(--line-length, 100%) .045em; } }
 @keyframes isle-stamp {
   from { opacity: 0; transform: rotate(-6deg) scale(.86); }
   65% { transform: rotate(2deg) scale(1.04); }

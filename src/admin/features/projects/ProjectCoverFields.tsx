@@ -1,6 +1,7 @@
 import { Upload, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import type { useProjectEditor } from './useProjectEditor';
 import { safeImageUrl } from '../../../lib/safeUrl';
+import { AdminMotionGroup } from '../../components/AdminMotionGroup';
 
 export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof useProjectEditor> }) {
   const { draft, setField, uploadingCover, handleCoverUpload } = editor;
@@ -40,8 +41,9 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
               <h3 className="admin-card-title">封面图片</h3>
             </div>
 
+            <AdminMotionGroup focusTarget="#project-cover-url">
             {coverUrl ? (
-              <div style={{ marginBottom: '14px' }}>
+              <div key="cover" style={{ marginBottom: '14px' }}>
                 <img
                   src={coverUrl}
                   alt="封面预览"
@@ -67,7 +69,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
                 </div>
               </div>
             ) : (
-              <div
+              <div key="empty"
                 style={{
                   border: '2px dashed var(--admin-border)',
                   borderRadius: '8px',
@@ -81,6 +83,7 @@ export function ProjectCoverFields({ editor }: { editor: ReturnType<typeof usePr
                 <p style={{ margin: 0, fontSize: '13px' }}>尚未设置封面图片</p>
               </div>
             )}
+            </AdminMotionGroup>
 
             <div>
               <div className="admin-form-group"><label className="admin-label" htmlFor="project-cover-url">封面图片链接</label><input id="project-cover-url" className="admin-input" type="text" inputMode="url" placeholder="https://... 或 /assets/..." value={draft.cover_image} onChange={event => setField('cover_image', event.target.value)} /></div>

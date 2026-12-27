@@ -1,0 +1,67 @@
+.motion-dialog {
+  --pop-size: .88;
+  --pop-lift: 16px;
+  --retract: 260ms;
+  transform-origin: 50% 65%;
+  overscroll-behavior: contain;
+}
+
+/* Interpolate the blur radius itself. Fading the whole backdrop would blend
+   a second, sharp copy of the page over the softened one. */
+.motion-dialog::backdrop {
+  --veil-color: rgb(22 22 30 / .38);
+  --veil-blur: blur(6px);
+  background-color: var(--veil-color);
+  -webkit-backdrop-filter: var(--veil-blur);
+  backdrop-filter: var(--veil-blur);
+}
+.dark .motion-dialog::backdrop { --veil-color: rgb(0 0 0 / .55); }
+@media (max-width: 760px) {
+  .motion-dialog::backdrop { --veil-blur: blur(4.5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-dialog[open] {
+    animation: isle-detail 340ms cubic-bezier(.2,.78,.24,1) backwards;
+  }
+  .motion-dialog[open]::backdrop {
+    animation: isle-veil 265ms cubic-bezier(.28,.5,.3,1) backwards,
+      isle-soften 295ms cubic-bezier(.18,.65,.24,1) backwards;
+  }
+  .motion-dialog[data-closing] {
+    animation: isle-dismiss var(--retract) cubic-bezier(.42,0,.67,.4) both;
+  }
+  .motion-dialog[data-closing]::backdrop {
+    animation: isle-unveil var(--retract, 260ms) cubic-bezier(.36,0,.62,1) both,
+      isle-refocus var(--retract, 260ms) cubic-bezier(.64,.01,.71,.82) both;
+  }
+  /* Let the outgoing text disappear before the page underneath becomes legible. */
+  .motion-dialog > * { transition: opacity 140ms ease-out; }
+  .motion-dialog[data-closing] > * { opacity: 0; transition: opacity 155ms ease-in; }
+  /* Pressing Escape shouldn't light up the last focused heading as it leaves. */
+  .motion-dialog[data-closing] :focus-visible { outline-color: transparent; }
+}
+
+@keyframes isle-detail {
+  from { opacity: var(--panel-alpha, 0); transform: var(--panel-from, translateY(var(--pop-lift)) scale(var(--pop-size))); }
+  54% { opacity: 1; }
+  74% { transform: translateY(-1px) scale(1.006); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes isle-dismiss {
+  from { opacity: var(--panel-alpha); transform: var(--panel-from); }
+  68% { opacity: 0; }
+  to { opacity: 0; transform: translateY(var(--pop-lift)) scale(var(--pop-size)); }
+}
+@keyframes isle-veil { from { background-color: var(--veil-from, transparent); } }
+@keyframes isle-unveil {
+  from { background-color: var(--veil-from, var(--veil-color)); }
+  to { background-color: transparent; }
+}
+@keyframes isle-soften {
+  from { -webkit-backdrop-filter: var(--blur-from, blur(0px)); backdrop-filter: var(--blur-from, blur(0px)); }
+}
+@keyframes isle-refocus {
+  from { -webkit-backdrop-filter: var(--blur-from, var(--veil-blur)); backdrop-filter: var(--blur-from, var(--veil-blur)); }
+  to { -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+}

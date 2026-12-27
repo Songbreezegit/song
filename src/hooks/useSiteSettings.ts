@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { SiteSettingsRecord } from '../types/database';
-import { fetchSiteSettings } from '../services/siteService';
+import { fetchSiteSettings } from '../services/publicContent';
 
 export function useSiteSettings() {
   const [settings, setSettings] = useState<SiteSettingsRecord | null>(null);

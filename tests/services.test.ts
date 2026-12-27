@@ -14,12 +14,15 @@ vi.mock('../src/lib/supabase', () => ({
   supabase: { from: backend.from, storage: { from: () => backend.storage } },
 }));
 
-import { fetchPublishedProjects, createProject } from '../src/services/projectService';
-import { fetchPublishedArticles } from '../src/services/articleService';
-import { fetchSiteSettings } from '../src/services/siteService';
+vi.mock('../src/lib/publicDatabase', () => ({
+  get publicDatabase() { return backend.configured ? { from: backend.from } : null; },
+}));
+
+import { createProject } from '../src/services/projectService';
+import { fetchPublishedProjects, fetchPublishedArticles, fetchSiteSettings } from '../src/services/publicContent';
 import { verifyAdmin } from '../src/services/adminService';
 import { uploadMedia, listMedia } from '../src/services/mediaService';
-import { PROJECTS, ARTICLES } from '../src/data/portfolioData';
+import { PROJECTS, ARTICLES } from '../src/data/samplePortfolio';
 import type { ProjectRecord } from '../src/types/database';
 
 beforeEach(() => {

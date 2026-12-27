@@ -1,10 +1,13 @@
 import { Plus, Trash2, ChevronUp, ChevronDown, Copy, Code2, Quote as QuoteIcon, HelpCircle } from 'lucide-react';
 import { ArticleTableEditor } from '../../components/ArticleTableEditor';
+import { AdminMotionGroup } from '../../components/AdminMotionGroup';
+import { useRowKeys } from '../../hooks/useRowKeys';
 import { cloneArticleSection, type ArticleSection as SectionItem } from './articleForm';
 
 export function ArticleSectionsEditor({ sections, onChange }: { sections: SectionItem[]; onChange: (sections: SectionItem[]) => void }) {
-  // Section Operations
+  const rows = useRowKeys(sections.length);
   const handleAddSection = () => {
+    rows.insert();
     onChange([
       ...sections,
       {
@@ -15,12 +18,14 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
   };
 
   const handleRemoveSection = (index: number) => {
+    rows.remove(index);
     onChange(sections.filter((_, i) => i !== index));
   };
 
   const handleDuplicateSection = (index: number) => {
     const section = sections[index];
     if (!section) return;
+    rows.insert(index + 1);
     onChange([...sections.slice(0, index + 1), cloneArticleSection(section), ...sections.slice(index + 1)]);
   };
 
@@ -28,6 +33,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
     if (direction === 'up' && index === 0) return;
     if (direction === 'down' && index === sections.length - 1) return;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    rows.swap(index, targetIndex);
     const updated = [...sections];
     const temp = updated[index];
     updated[index] = updated[targetIndex]!;
@@ -105,8 +111,9 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
             </button>
           </div>
 
-          {sections.map((section, idx) => (
-              <div key={idx} className="admin-section-block">
+          <AdminMotionGroup focusTarget=".admin-card-header button">
+            {sections.map((section, idx) => (
+              <div key={rows.keys[idx]} className="admin-section-block">
                 <div className="admin-section-header">
                   <span className="admin-section-title">小节 #{idx + 1}{section.heading ? ` · ${section.heading}` : ''}</span>
                   <div className="admin-editor-section-actions">
@@ -200,9 +207,9 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                 </div>
 
                 <ArticleTableEditor table={section.table} onChange={table => handleSectionFieldChange(idx, 'table', table)} />
-                {/* Code Block Editor */}
+                <AdminMotionGroup>
                 {section.code && (
-                  <div className="admin-editor-subblock">
+                  <div key="code" className="admin-editor-subblock">
                     <div className="admin-grid-2">
                       <div className="admin-form-group">
                         <label className="admin-label" htmlFor={`article-section-${idx}-language`}>语言</label>
@@ -258,7 +265,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
 
                 {/* Quote Editor */}
                 {section.quote !== undefined && (
-                  <div className="admin-form-group" style={{ marginBottom: '12px' }}>
+                  <div key="quote" className="admin-form-group" style={{ marginBottom: '12px' }}>
                     <label className="admin-label" htmlFor={`article-section-${idx}-quote`}>引用名言 / 金句</label>
                     <input
                       id={`article-section-${idx}-quote`}
@@ -272,7 +279,7 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
 
                 {/* Callout Editor */}
                 {section.callout && (
-                  <div className="admin-editor-subblock">
+                  <div key="callout" className="admin-editor-subblock">
                     <div className="admin-form-group">
                       <label className="admin-label" htmlFor={`article-section-${idx}-callout-type`}>提示类型</label>
                       <select
@@ -308,8 +315,10 @@ export function ArticleSectionsEditor({ sections, onChange }: { sections: Sectio
                     </div>
                   </div>
                 )}
+                </AdminMotionGroup>
               </div>
-          ))}
+            ))}
+          </AdminMotionGroup>
         </div>
 
   );

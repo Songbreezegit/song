@@ -186,7 +186,3 @@ export function SectionDivider({ text }: { text: string }) {
     </div>
   );
 }
-
-export function LoaderSpark() {
-  return <span className="loader-leaf studio-glass-orb is-coral" aria-hidden="true" />;
-}

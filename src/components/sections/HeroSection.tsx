@@ -82,7 +82,13 @@ export function HeroSection(props: SiteSettingsProps) {
             <span className="hero-last">{t('home.hero.suffix')}</span>
           </h1>
           <SiteSettingsState {...props} />
-          <p className="hero-description">{introText}</p>
+          <p className="hero-description">
+            {language === 'zh'
+              ? introText.split(/(?<=[。！？])/u).map((sentence, index) => (
+                <span key={index}>{sentence}</span>
+              ))
+              : introText}
+          </p>
           <div className="cta-row">
             <CTAButton href={`/${language}/notes`}>{t('actions.readNotes')}</CTAButton>
             <CTAButton href={`/${language}/contact`} secondary>

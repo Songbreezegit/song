@@ -64,8 +64,8 @@ test('account create, edit, disable and archive preserve public projects and his
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: '返回列表' }).click();
   await expect(page.getByText('已停用', { exact: true })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '归档账号：礼账 · 官方账号' }).click();
+  await page.getByRole('dialog', { name: '归档账号？' }).getByRole('button', { name: '确认归档' }).click();
   await expect(page.getByText('账号已归档。')).toBeVisible();
   expect(state.accounts[0].archived_at).toBeTruthy();
   expect(state.accounts[0].is_enabled).toBe(false);
@@ -147,7 +147,8 @@ test('source CRUD saves tags, project, goals, target accounts and existing media
   await page.getByLabel('内容状态').selectOption('draft'); await page.getByRole('button', { name: '保存内容' }).click();
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: '返回列表' }).click();
-  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: '删除草稿：礼账功能介绍' }).click();
+  await page.getByRole('button', { name: '删除草稿：礼账功能介绍' }).click();
+  await page.getByRole('dialog', { name: '删除草稿？' }).getByRole('button', { name: '确认删除' }).click();
   await expect(page.getByText('草稿已删除。')).toBeVisible();
   expect(state.posts).toEqual([]);
   expect(backend.projects[0].status).toBe('draft');
@@ -267,9 +268,11 @@ test('a React Router programmatic replace respects the account editor guard', as
   await navigate();
   await expect(prompt).toBeVisible();
   await prompt.getByRole('button', { name: '继续编辑' }).click();
+  await expect(prompt).toHaveCount(0);
   await expect(page).toHaveURL(/accounts\/new$/);
   await expect(name).toHaveValue('程序性导航保护');
   await name.fill('取消后继续修改账号');
+  await expect(name).toHaveValue('取消后继续修改账号');
   await navigate();
   await expect(prompt).toBeVisible();
   await prompt.getByRole('button', { name: '确认离开' }).click();

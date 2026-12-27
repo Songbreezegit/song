@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import assets from '../data/assets.json';
 import { getSceneGeometry, type SceneGeometry } from '../data/sceneInteractions';
 import { SketchMotion } from './SketchMotion';
+import { useTheme } from '../context/useTheme';
+
+const MovingInk = memo(SketchMotion);
 
 export type SketchSceneName =
   | 'hero-studio'
@@ -21,14 +24,18 @@ export function FlyingProp({ play }: { play: number }) {
 
 function useVisibleMotion() {
   const figure = useRef<HTMLSpanElement>(null);
-  const [running, setRunning] = useState(false);
+  const [phase, setPhase] = useState<'unseen' | 'playing' | 'paused'>('unseen');
 
   useEffect(() => {
     const element = figure.current;
     if (!element) return;
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     let visible = !('IntersectionObserver' in window);
-    const sync = () => setRunning(visible && !document.hidden && motion.matches);
+    const sync = () => {
+      const play = visible && !document.hidden && motion.matches;
+      // Mount the SVG just before its first visible frame, then preserve its phase.
+      setPhase(current => play ? 'playing' : current === 'unseen' ? 'unseen' : 'paused');
+    };
     const observer = visible ? null : new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;
       sync();
@@ -44,7 +51,7 @@ function useVisibleMotion() {
     };
   }, []);
 
-  return { figure, running };
+  return { figure, running: phase === 'playing', mounted: phase !== 'unseen' };
 }
 
 // Images already decoded before this component attaches (including hot
@@ -76,9 +83,11 @@ export function SketchIllustration({
 }) {
   const lightAsset = assets[`${name}-light`];
   const darkAsset = assets[`${name}-dark`];
-  const fetchPriority = eager && name === 'hero-studio' ? 'high' : undefined;
+  const { theme } = useTheme();
+  const eagerLight = eager && theme === 'light';
+  const eagerDark = eager && theme === 'dark';
   const geometry = getSceneGeometry(lightAsset.width, lightAsset.height);
-  const { figure, running } = useVisibleMotion();
+  const { figure, running, mounted } = useVisibleMotion();
   const maskId = useId();
   const style = {
     aspectRatio: geometry.aspectRatio,
@@ -101,9 +110,9 @@ export function SketchIllustration({
         className="asset sketch-img sketch-img-light"
         ref={showMovingInk}
         onLoad={event => showMovingInk(event.currentTarget)}
-        loading={eager ? 'eager' : 'lazy'}
+        loading={eagerLight ? 'eager' : 'lazy'}
         decoding="async"
-        fetchPriority={fetchPriority}
+        fetchPriority={eagerLight ? 'high' : undefined}
       />
       <img
         {...darkAsset}
@@ -111,11 +120,11 @@ export function SketchIllustration({
         className="asset sketch-img sketch-img-dark"
         ref={showMovingInk}
         onLoad={event => showMovingInk(event.currentTarget)}
-        loading={eager ? 'eager' : 'lazy'}
+        loading={eagerDark ? 'eager' : 'lazy'}
         decoding="async"
-        fetchPriority={fetchPriority}
+        fetchPriority={eagerDark ? 'high' : undefined}
       />
-      <SketchMotion scene={name} maskId={maskId} launches={launches} />
+      {mounted && <MovingInk scene={name} maskId={maskId} launches={launches} />}
       {overlay?.(geometry)}
     </span>
   );

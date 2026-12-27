@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PROJECTS, resolveProject } from '../src/data/portfolioData';
+import { PROJECTS } from '../src/data/samplePortfolio';
+import { resolveProject } from '../src/data/portfolioData';
 import { getProjectRelease } from '../src/data/projectReleases';
 import { translateKey } from '../src/i18n/utils';
 

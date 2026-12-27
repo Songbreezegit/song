@@ -1,6 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
-
-type Rgb = readonly [number, number, number];
+import { dotWaveColors, mixRgb, type Rgb } from '../../lib/dotWaveColors';
 
 interface Palette {
   base: Rgb;
@@ -41,15 +40,7 @@ const DARK_PALETTE: Palette = {
   peakAlpha: 0.86,
 };
 
-function mixRgb(a: Rgb, b: Rgb, t: number): [number, number, number] {
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
-  ];
-}
-
-function sampleAccent(palette: Palette, u: number): [number, number, number] {
+function sampleAccent(palette: Palette, u: number): Rgb {
   const wrapped = ((u % 1) + 1) % 1;
   if (wrapped < 0.34) return mixRgb(palette.indigo, palette.rose, wrapped / 0.34);
   if (wrapped < 0.68) return mixRgb(palette.rose, palette.amber, (wrapped - 0.34) / 0.34);
@@ -71,7 +62,8 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reducedMotion = motionQuery.matches;
-    let isDark = document.documentElement.classList.contains('dark');
+    let palette = document.documentElement.classList.contains('dark') ? DARK_PALETTE : LIGHT_PALETTE;
+    let colors = dotWaveColors(palette.base, hue => sampleAccent(palette, hue));
     let width = 0;
     let height = 0;
     let isMobile = false;
@@ -96,14 +88,19 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
     const surface = workspace ? canvas : host;
     const resize = () => {
       const rect = surface.getBoundingClientRect();
-      width = Math.max(1, Math.round(rect.width));
-      height = Math.max(1, Math.round(rect.height));
+      const nextWidth = Math.max(1, Math.round(rect.width));
+      const nextHeight = Math.max(1, Math.round(rect.height));
+      const nextDpr = Math.min(window.devicePixelRatio || 1, workspace ? 1.25 : nextWidth <= 760 ? 1.5 : 2);
+      if (width === nextWidth && height === nextHeight && dpr === nextDpr) return false;
+      width = nextWidth;
+      height = nextHeight;
       isMobile = width <= 760;
       spacing = workspace ? Math.max(isMobile ? 32 : 28, Math.ceil(Math.sqrt(width * height / 2000))) : isMobile ? 34 : 30;
-      dpr = Math.min(window.devicePixelRatio || 1, workspace ? 1.25 : isMobile ? 1.5 : 2);
+      dpr = nextDpr;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return true;
     };
 
     const drawFrame = (nowMs: number, animate: boolean) => {
@@ -111,7 +108,6 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
       ctx.clearRect(0, 0, width, height);
 
       const t = animate ? (nowMs - startTime) * 0.001 : 0;
-      const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
 
       // Smoothly track mouse pointer on desktop with gentle inertia.
       if (animate && !isMobile) {
@@ -143,10 +139,14 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
       const maxEdgeX = Math.max(1, width * 0.56);
       const maxEdgeY = Math.max(1, height * 0.58);
       const pointerSigmaSq = 2 * 145 * 145;
+      const amp = isMobile ? 3.2 : 5.4;
+      const bandWidth = isMobile ? 46 : 58;
       const maxDotGain = isMobile ? 1.55 : 2.15;
 
       for (let row = 0; row < rows; row++) {
         const baseY = offsetY + row * spacing;
+        const rowSway = Math.cos(baseY * 0.009 - t * 0.75) * (amp * 0.42);
+        const rowHue = baseY / height * 0.35 + t * 0.045;
         const ny = (baseY - centerY) / maxEdgeY;
         const nySq = ny * ny;
 
@@ -182,8 +182,7 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
             const normalized = (combined + 1) * 0.5;
             crest = normalized * normalized;
 
-            const amp = isMobile ? 3.2 : 5.4;
-            drawX += Math.cos(baseY * 0.009 - t * 0.75) * (amp * 0.42) * crest;
+            drawX += rowSway * crest;
             drawY += (0.5 - normalized) * amp * 1.35;
 
             if (pointer.strength > 0.01) {
@@ -210,7 +209,6 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
               const rDist = Math.sqrt(rdx * rdx + rdy * rdy) || 1;
               const ringRadius = age * wave.speed;
               const delta = rDist - ringRadius;
-              const bandWidth = isMobile ? 46 : 58;
               if (Math.abs(delta) > bandWidth * 2.1) continue;
               const envelope = Math.exp(-(delta * delta) / (2 * bandWidth * bandWidth * 0.28));
               const fade = (1 - progress) * (1 - progress) * wave.strength;
@@ -223,18 +221,20 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
 
           const radius = 1.05 + crest * maxDotGain + pointerBoost * 2.15 + rippleBoost * 2.4;
           const colorBlend = Math.min(1, crest * 0.92 + pointerBoost * 0.95);
-          const hueShift = baseX / Math.max(1, width) * 0.6 + baseY / Math.max(1, height) * 0.35 + t * 0.045;
-          const accent = sampleAccent(palette, hueShift);
-          let rgb = mixRgb(palette.base, accent, colorBlend);
-          if (rippleBoost > 0.02) {
-            rgb = mixRgb(rgb, palette.ripple, Math.min(1, rippleBoost * 0.92));
-          }
-
+          const hueShift = baseX / width * 0.6 + rowHue;
           const alphaBase = palette.baseAlpha + (palette.peakAlpha - palette.baseAlpha) * crest;
           const alpha = Math.min(0.95, (alphaBase + pointerBoost * 0.42 + rippleBoost * 0.56) * fieldMask);
           if (alpha <= 0.015) continue;
 
-          ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha.toFixed(3)})`;
+          // Only the small ring of dots hit by a click needs a separate gold tint.
+          if (rippleBoost > 0.02) {
+            const tint = mixRgb(palette.base, sampleAccent(palette, hueShift), colorBlend);
+            const [r, g, b] = mixRgb(tint, palette.ripple, Math.min(1, rippleBoost * 0.92));
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+          } else {
+            ctx.fillStyle = colors(hueShift, colorBlend);
+          }
+          ctx.globalAlpha = alpha;
           ctx.beginPath();
           ctx.arc(drawX, drawY, radius, 0, Math.PI * 2);
           ctx.fill();
@@ -289,7 +289,7 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
     const handleHostClick = (event: MouseEvent) => {
       if (reducedMotion) return;
       const target = event.target as HTMLElement;
-      if (workspace && (!event.detail || target.closest('a,button,label,input,select,textarea,summary,[contenteditable],[role="dialog"]'))) return;
+      if (workspace && (!event.detail || target.closest('a,button,label,input,select,textarea,summary,dialog,[contenteditable],[role="dialog"]'))) return;
       if (target.closest('.admin-login-card, .admin-login-bar')) return;
       const rect = surface.getBoundingClientRect();
       const isClock = Boolean(target.closest('.admin-login-art'));
@@ -320,17 +320,17 @@ export function AdminDotWaveCanvas({ hostRef, workspace = false }: {
     };
 
     const resizeObserver = new ResizeObserver(() => {
-      resize();
-      if (reducedMotion || document.visibilityState !== 'visible') {
+      if (resize() && (reducedMotion || document.visibilityState !== 'visible')) {
         drawFrame(performance.now(), false);
       }
     });
     resizeObserver.observe(surface);
 
     const themeObserver = new MutationObserver(() => {
-      const nextDark = document.documentElement.classList.contains('dark');
-      if (nextDark === isDark) return;
-      isDark = nextDark;
+      const next = document.documentElement.classList.contains('dark') ? DARK_PALETTE : LIGHT_PALETTE;
+      if (next === palette) return;
+      palette = next;
+      colors = dotWaveColors(palette.base, hue => sampleAccent(palette, hue));
       if (reducedMotion) drawFrame(performance.now(), false);
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

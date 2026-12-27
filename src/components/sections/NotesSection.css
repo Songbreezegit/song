@@ -1,0 +1,63 @@
+/* Keep titles complete. In the ledger a short preview is enough to scan each row. */
+.notes-section .notes-grid { align-items: stretch; }
+.notes-section .notes-featured-slot:only-child { grid-column: 1 / -1; }
+.notes-section :is(.notes-featured-slot, .note-stack, .note-row) { min-width: 0; }
+.notes-section :is(.note-featured, .note-row) :is(h3, p, .note-meta),
+.detail-dialog.is-article :is(.detail-header-title, .detail-body) {
+  overflow-wrap: anywhere;
+}
+.notes-section .note-row h3 { line-height: 1.42; text-wrap: balance; }
+/* Prefer boundaries around product names over breaking a short Chinese phrase.
+   The anywhere rule above still lets a long, unbroken title fit on small screens. */
+.notes-section h3:lang(zh) { word-break: keep-all; }
+.notes-section .note-row p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.notes-section .note-row button { height: 100%; }
+.notes-section .note-filters {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 16px;
+}
+.notes-section .note-filters button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.notes-section .note-archive-list:first-child { margin-top: 24px; }
+.notes-section .note-archive-list > .note-row:nth-child(n+9) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 170px;
+  animation: none;
+}
+
+/* Both states occupy one grid cell. A longer translation never shifts the toolbar. */
+.detail-body .code-block-bar { flex-wrap: wrap; gap: 6px; }
+.detail-body .code-block-actions {
+  max-width: 100%;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.code-action-label { display: grid; }
+.code-action-label > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.code-action-label > [aria-hidden="true"] { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .code-action-label > span { transition: opacity 130ms, visibility 130ms, transform 160ms var(--ease); }
+  .code-action-label > [aria-hidden="true"] { transform: translateY(3px); }
+}
+
+@media (max-width: 600px) {
+  .notes-section .note-filters { gap: 4px; }
+  .notes-section .note-filters button { padding-inline: 12px; }
+  .notes-section .note-row h3 { gap: 10px; }
+  .notes-section .note-row p { line-height: 1.65; }
+}

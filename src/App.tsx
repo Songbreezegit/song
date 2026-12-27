@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/sections/HeroSection';
@@ -8,7 +8,6 @@ import { AboutSection } from './components/sections/AboutSection';
 import { ContactSection } from './components/sections/ContactSection';
 import { Footer } from './components/Footer';
 import { DetailModal } from './components/DetailModal';
-import { SiteLoader } from './components/SiteLoader';
 import { PublicDotWaveCanvas } from './components/PublicDotWaveCanvas';
 import { type Project, type Article } from './data/portfolioData';
 import { useProjects } from './hooks/useProjects';
@@ -20,12 +19,33 @@ import { SeoHead } from './components/SeoHead';
 import { useI18n } from './i18n/useI18n';
 import './App.css';
 
+// Scrolling should only update the current navigation link and page metadata.
+function SectionNavigation({ detailItem }: { detailItem: Article | Project | null }) {
+  const { language } = useI18n();
+  const { section } = useParams<{ section?: string }>();
+  const [active, setActive] = useState(section || 'home');
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) setActive(entry.target.id);
+      }
+    }, { rootMargin: '-15% 0px -65% 0px' });
+    document.querySelectorAll('main > section[id]').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  return <>
+    <SeoHead language={language} section={section || active} detailItem={detailItem} />
+    <Navbar activeSection={active} />
+  </>;
+}
+
 export function App() {
   const { language, t } = useI18n();
   const { section } = useParams<{ section?: string }>();
-  const [ready, setReady] = useState(false);
-  const [activeSection, setActiveSection] = useState(() => section || 'home');
   const previousSection = useRef(section);
+  const anchorInterrupted = useRef(false);
   const previousLanguage = useRef(language);
   const siteRef = useRef<HTMLDivElement>(null);
 
@@ -42,7 +62,7 @@ export function App() {
   const isProject = params.has('project');
   const detailLoading = isProject ? projectsLoading : articlesLoading;
   const detailError = isProject ? projectsError : articlesError;
-  const noteIndex = !isProject && !detailLoading && !detailError
+  const noteIndex = noteSlug && !isProject && !detailLoading && !detailError
     ? articles.findIndex(a => a.slug === noteSlug)
     : -1;
   const detailItem = detailLoading || detailError ? null : isProject
@@ -52,70 +72,77 @@ export function App() {
   const nextArticle = noteIndex >= 0 && noteIndex < articles.length - 1 ? articles[noteIndex + 1] : null;
   usePublicAnalytics({
     section: section || 'home',
-    pageReady: ready,
+    pageReady: true,
     detailRequest: detailRequested ? `${isProject ? 'project' : 'article'}:${isProject ? projectSlug : noteSlug}` : null,
-    detailReady: ready && !detailLoading && !detailError,
+    detailReady: !detailLoading && !detailError,
     contentType: detailRequested && detailItem ? isProject ? 'project' : 'article' : null,
     contentId: detailRequested && detailItem ? detailItem.id : null,
   });
-  const onReady = useCallback(() => setReady(true), []);
-  const selectDetail = (item: Project | Article, options?: { replace?: boolean }) => {
+  const selectDetail = useCallback((item: Project | Article, options?: { replace?: boolean }) => {
     const next = new URLSearchParams(route.search);
     next.delete('project'); next.delete('note');
     next.set('content' in item ? 'note' : 'project', item.slug);
     navigate({ search: next.toString(), hash: route.hash }, { replace: options?.replace });
-  };
+  }, [navigate, route.search, route.hash]);
   const closeDetail = () => {
     const next = new URLSearchParams(route.search);
     next.delete('project'); next.delete('note');
     navigate({ search: next.toString(), hash: route.hash }, { replace: true });
   };
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActiveSection(e.target.id);
-        }
-      },
-      { rootMargin: '-15% 0px -65% 0px', threshold: 0 }
-    );
-    document.querySelectorAll('main > section[id]').forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+  // Land on a deep link immediately. Preceding sections can still grow as data arrives.
+  const anchorPending = Boolean(section && (settingsLoading ||
+    (section !== 'work' && projectsLoading) ||
+    ((section === 'about' || section === 'contact') && articlesLoading)));
 
-  useEffect(() => {
-    if (!ready) return;
+  useLayoutEffect(() => {
     const translated = previousLanguage.current !== language;
     previousLanguage.current = language;
+    const sameSection = previousSection.current === section;
     const target = section || previousSection.current ? document.getElementById(section || 'home') : null;
     previousSection.current = section;
-    if (!target) return;
-    if (!translated) {
+    if (!sameSection || translated) anchorInterrupted.current = false;
+    if (!target || anchorInterrupted.current) return;
+    if (!translated && !sameSection && !anchorPending) {
       target.scrollIntoView();
       return;
     }
-    // Let the new :lang() metrics and browser scroll anchoring settle for one paint.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => target.scrollIntoView({ behavior: 'instant' }));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [section, ready, language]);
+    // The browser can adjust scrollY itself when fonts or earlier content land.
+    // Only real user input should cancel the final alignment.
+    const settle = new AbortController();
+    const interrupt = () => {
+      anchorInterrupted.current = true;
+      settle.abort();
+    };
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      window.addEventListener(type, interrupt, { passive: true, signal: settle.signal });
+    }
+    const align = () => target.scrollIntoView({ behavior: 'instant' });
+    if (!translated) align();
+    if (!anchorPending) {
+      void document.fonts.ready.then(() => {
+        if (settle.signal.aborted) return;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (!settle.signal.aborted) align();
+          settle.abort();
+        }));
+      });
+    }
+    return () => settle.abort();
+  }, [section, anchorPending, language]);
 
   return (
     <ThemeProvider>
-      <SeoHead language={language} section={section || activeSection} detailItem={detailItem} />
-      <div ref={siteRef} className={`site ${ready ? 'is-ready' : 'is-entering'}`}>
+      <div ref={siteRef} className="site is-ready">
         <div className="studio-ambient-stage" aria-hidden="true">
           <span className="studio-aurora is-coral" />
           <span className="studio-aurora is-rose" />
-          <PublicDotWaveCanvas hostRef={siteRef} />
+          <PublicDotWaveCanvas hostRef={siteRef} paused={detailRequested} />
         </div>
-        <SiteLoader onReady={onReady} />
         <a className="skip-link" href="#main">
           {t('common.skipToContent')}
         </a>
-        <Navbar activeSection={activeSection} />
+        <SectionNavigation detailItem={detailItem} />
         <main id="main">
           <HeroSection {...siteProps} />
           <WorkSection projects={projects} loading={projectsLoading} error={projectsError} onRetry={refreshProjects} onSelectProject={selectDetail} />

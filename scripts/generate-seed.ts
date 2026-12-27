@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { PROJECTS, ARTICLES, PROFILE, ABOUT_DATA, CONTACT_DATA } from '../src/data/portfolioData';
+import { PROJECTS, ARTICLES } from '../src/data/samplePortfolio';
+import { PROFILE, ABOUT_DATA, CONTACT_DATA } from '../src/data/portfolioData';
 
 function escapeSqlString(str: string): string {
   if (!str) return "''";
