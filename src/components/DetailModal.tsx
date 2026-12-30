@@ -292,7 +292,7 @@ function DetailPanel({
                   <div className="cta-row">
                     {release && (
                       <a className="cta" href={release.downloadUrl} target="_blank" rel="noreferrer">
-                        {t('work.modal.downloadAndroid')}
+                        {t(release.downloadLabel)}
                         <ArrowUpRight size={17} />
                       </a>
                     )}
