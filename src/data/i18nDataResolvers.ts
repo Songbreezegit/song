@@ -1,12 +1,12 @@
 import type { SupportedLanguage } from '../i18n/types';
 import type { Project, Article } from './portfolioData';
-import { getProjectRelease } from './projectReleases';
+import { LIZHANG_RELEASE } from './projectReleases';
 import { PROJECT_TRANSLATIONS } from './projectTranslations';
 
 export function resolveProject(project: Project, lang: SupportedLanguage): Project {
   if (lang === 'zh') {
-    const release = getProjectRelease(project);
-    if (!release) return project;
+    if (project.slug !== 'lizhang') return project;
+    const release = LIZHANG_RELEASE;
 
     // 后台中文介绍仍有首发版本号，只更新原有发行句，保留其余编辑内容。
     return {
